@@ -489,7 +489,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.2";
+const APP_VERSION = "1.8.3";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1581,7 +1581,7 @@ function editProduct(id, preset={}) {
     <button class="btn" id="e_save" onclick="saveProd(${id ? "true" : "false"})">💾 حفظ</button>
     ${p ? `<div style="height:8px"></div><button class="btn ghost" style="color:var(--bad)" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))">🗑️ حذف السلعة</button>` : ""}`);
   uSync(); drawImgs(); drawVRows();
-  if (p) DB.get("pimgs", p.id).then(d => { if (!d || EP.id !== p.id) return; const ex = (d.imgs || []).filter(Boolean); EP._extra0 = ex.length; EP.imgs = [...EP.imgs, ...ex]; drawImgs(); }).catch(() => {});
+  if (p) loadExtraImgs(p.id).then(r => { if (!r || EP.id !== p.id) return; EP._extra0 = r.imgs.length; EP._parts = r.parts; EP.imgs = [...EP.imgs, ...r.imgs]; drawImgs(); }).catch(() => {});
 }
 function uSync() {
   $("#u_piece").classList.toggle("on", EP.unit !== "kg"); $("#u_kg").classList.toggle("on", EP.unit === "kg");
@@ -1668,12 +1668,27 @@ function cpOk(more) {
   closeCP();
 }
 /* الصور: الأولى هي الرئيسية (تبان في القائمة والكاسة)، والباقي يبانو للزبون كي يحل السلعة */
-const IMG_MAX = 6;
+const IMG_MAX = 12;
 function drawImgs() {
   const b = $("#e_prev"); if (!b) return; const L = EP.imgs || [];
   b.innerHTML = L.map((src, i) => `<div class="im ${i ? "" : "main"}"><img src="${src}" onclick="${i ? `mainImg(${i})` : ""}"><button class="del" onclick="delImg(${i})">×</button>${i ? `<button class="st" onclick="mainImg(${i})">⭐</button>` : `<span class="tag">الرئيسية</span>`}</div>`).join("")
     + (L.length < IMG_MAX ? `<label class="im add">🖼️<small>من الصور</small><input type="file" accept="image/*" multiple class="hidden" onchange="pickImg(this)"></label><label class="im add">📸<small>صوّر</small><input type="file" accept="image/*" capture="environment" class="hidden" onchange="pickImg(this)"></label>` : "")
     + `<small class="muted imgs-n">${L.length}/${IMG_MAX} · الأولى هي الرئيسية · 💡 صورة أشبح: صوّر بـ «Portrait» في كاميرا الهاتف ومن بعد «من الصور»</small>`;
+}
+// الصور الزايدة: في pimgs/{id} (وإذا كثار: pimgs/{id}_1، _2...) — كل وثيقة أقل من 1 ميغا
+async function loadExtraImgs(id) {
+  const d = await DB.get("pimgs", id); if (!d) return null;
+  let imgs = (d.imgs || []).filter(Boolean); const parts = d.parts || 1;
+  for (let k = 1; k < parts; k++) { const x = await DB.get("pimgs", id + "_" + k).catch(() => null); if (x) imgs = imgs.concat((x.imgs || []).filter(Boolean)); }
+  return {imgs, parts};
+}
+async function saveExtraImgs(id, extra, oldParts) {
+  const chunks = []; let cur = [], sz = 0;
+  for (const im of extra) { if (cur.length && sz + im.length > 780000) { chunks.push(cur); cur = []; sz = 0; } cur.push(im); sz += im.length; }
+  if (cur.length) chunks.push(cur);
+  if (!chunks.length) { for (let k = 0; k < Math.max(1, oldParts); k++) await DB.remove("pimgs", k ? id + "_" + k : id).catch(() => {}); return; }
+  for (let k = 0; k < chunks.length; k++) await DB.set("pimgs", k ? id + "_" + k : id, k ? {imgs: chunks[k], ts: Date.now()} : {imgs: chunks[k], parts: chunks.length, ts: Date.now()});
+  for (let k = chunks.length; k < oldParts; k++) await DB.remove("pimgs", id + "_" + k).catch(() => {});
 }
 function delImg(i) { EP.imgs.splice(i, 1); drawImgs(); }
 function mainImg(i) { const [x] = EP.imgs.splice(i, 1); EP.imgs.unshift(x); drawImgs(); toast("⭐ ولّات الصورة الرئيسية", 1500); }
@@ -1685,7 +1700,7 @@ async function pickImg(inp) {
   for (const f of fs) {
     if ((EP.imgs || []).length >= IMG_MAX) { toast(`أكثر حاجة ${IMG_MAX} صور`); break; }
     const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-    EP.imgs.push(await shrinkImg(url, EP.imgs.length ? 900 : 640, EP.imgs.length ? 0.7 : 0.72)); drawImgs();
+    EP.imgs.push(await shrinkImg(url, EP.imgs.length ? 820 : 640, EP.imgs.length ? 0.68 : 0.72)); drawImgs();
   }
 }
 async function saveProd(isEdit) {
@@ -1719,13 +1734,13 @@ async function saveProd(isEdit) {
   const expEl = $("#e_exp"), exp = expEl ? expEl.value : "";
   if (/^\d{4}-\d\d-\d\d$/.test(exp)) ops.push({t: "set", c: "batches", id: uid(), d: {pid: id, name: EP.name, barcode: bc, exp, qty: qS, alerts: [30, 7, 1], note: "", done: false, created: Date.now(), ts: Date.now(), by: S.me.name}});
   try { await commitFast(ops, "product"); closeModal(); toast(exp ? "✅ تحفظت السلعة + تاريخ الانتهاء" : "✅ تحفظت السلعة");
-    if (extra.length || EP._extra0) (extra.length ? DB.set("pimgs", id, {imgs: extra, ts: Date.now()}) : DB.remove("pimgs", id)).then(() => extra.length && toast(`🖼️ تحفظو ${extra.length + 1} صور`, 1800)).catch(e => toast("⚠️ الصور الزايدة ما تحفظوش: لازم تنشر قواعد Firebase الجداد", 6000));
+    if (extra.length || EP._extra0) saveExtraImgs(id, extra, EP._parts || 1).then(() => extra.length && toast(`🖼️ تحفظو ${extra.length + 1} صور`, 1800)).catch(e => toast("⚠️ الصور الزايدة ما تحفظوش: لازم تنشر قواعد Firebase الجداد", 6000));
     if (!isEdit) { if (bc) { S.inv[id] = Object.assign(S.inv[id] || {}, {barcode: bc}); } setTimeout(() => ask(`✅ تحفظت «${esc(EP.name)}». تطبع الملصق تاعها؟`, () => openLabel(id), "🏷️ إيه، اطبع", false), 400); } }
   catch (e) { $("#e_err").textContent = "ما تحفظتش (الصلاحيات ولا حجم الصورة)"; $("#e_save").disabled = false; }
 }
 async function delProduct(id) {
   await commitFast([{t: "delete", c: "products", id}, {t: "delete", c: "inv", id}, {t: "delete", c: "costs", id}], "delProduct");
-  closeModal(); toast("🗑️ تحذفت"); DB.remove("pimgs", id).catch(() => {});
+  closeModal(); toast("🗑️ تحذفت"); ["", "_1", "_2", "_3"].forEach(k => DB.remove("pimgs", id + k).catch(() => {}));
 }
 
 /* ============================================================

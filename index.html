@@ -254,7 +254,7 @@ const Fire = {
   watchOrders(cb){return this.db.collection("orders").orderBy("ts","desc").limit(300).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>{console.error(e);toast("ما عندكش الصلاحية تشوف الطلبيات");cb([])})},
   updateOrder(id,patch){return this.db.collection("orders").doc(id).update(patch)},
   deleteOrder(id){return this.db.collection("orders").doc(id).delete()},
-  getImgs(id){return this.db.collection("pimgs").doc(id).get().then(d=>d.exists?(d.data().imgs||[]):[]).catch(()=>[])},
+  async getImgs(id){try{const c=this.db.collection("pimgs"),d=await c.doc(id).get();if(!d.exists)return[];let a=d.data().imgs||[];const n=d.data().parts||1;for(let k=1;k<n;k++){const x=await c.doc(id+"_"+k).get();if(x.exists)a=a.concat(x.data().imgs||[])}return a}catch(e){return[]}},
   watchSettings(cb){this.db.collection("settings").doc("shop").onSnapshot(d=>cb(d.exists?d.data():{}),e=>{console.error(e);cb({})})},
   saveSettings(v){return this.db.collection("settings").doc("shop").set(v)},
   signIn(){const p=new firebase.auth.GoogleAuthProvider();return this.auth.signInWithPopup(p).catch(()=>this.auth.signInWithRedirect(p))},
