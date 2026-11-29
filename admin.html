@@ -489,7 +489,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.3";
+const APP_VERSION = "1.8.4";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -718,7 +718,7 @@ let DB = Demo;
 /* كتابة بلا ما نستناو الأنترنت (الكاسة تخدم حتى بلا شبكة) */
 async function commitFast(ops, label="") {
   const p = DB.commit(ops);
-  p.catch(e => { console.error("commit", label, e); toast("❌ ما تحفظش: " + (e.code === "permission-denied" ? "ما عندكش الصلاحية" : (e.message || e)), 4000); });
+  p.catch(e => { console.error("commit", label, e); toast("❌ ما تحفظش: " + (e.code === "permission-denied" ? "ما عندكش الصلاحية" : (e.code ? e.code + " · " : "") + (e.message || e)), 8000); });
   await Promise.race([p, sleep(1200)]);
   return p;
 }
@@ -1736,7 +1736,14 @@ async function saveProd(isEdit) {
   try { await commitFast(ops, "product"); closeModal(); toast(exp ? "✅ تحفظت السلعة + تاريخ الانتهاء" : "✅ تحفظت السلعة");
     if (extra.length || EP._extra0) saveExtraImgs(id, extra, EP._parts || 1).then(() => extra.length && toast(`🖼️ تحفظو ${extra.length + 1} صور`, 1800)).catch(e => toast("⚠️ الصور الزايدة ما تحفظوش: لازم تنشر قواعد Firebase الجداد", 6000));
     if (!isEdit) { if (bc) { S.inv[id] = Object.assign(S.inv[id] || {}, {barcode: bc}); } setTimeout(() => ask(`✅ تحفظت «${esc(EP.name)}». تطبع الملصق تاعها؟`, () => openLabel(id), "🏷️ إيه، اطبع", false), 400); } }
-  catch (e) { $("#e_err").textContent = "ما تحفظتش (الصلاحيات ولا حجم الصورة)"; $("#e_save").disabled = false; }
+  catch (e) {
+    const code = (e && (e.code || "")) + "", msg = (e && e.message || "") + "";
+    console.error("saveProd", e);
+    // الصورة كبيرة بزاف: نصغّروها ونعاودو مرة وحدة
+    if (/invalid-argument|exceed|too large|bytes|size/i.test(code + " " + msg) && !EP._small && EP.imgs && EP.imgs[0]) { EP._small = 1; EP.imgs[0] = await shrinkImg(EP.imgs[0], 420, 0.6); $("#e_save").disabled = false; return saveProd(isEdit); }
+    $("#e_err").innerHTML = code === "permission-denied" ? "❌ ما تحفظتش: هاد الحساب ما عندوش صلاحية المدير. اخرج وادخل بحساب المدير (نفس اللي في الميكرو)."
+      : `❌ ما تحفظتش. صوّر هاد الرسالة وابعثهالي:<br><small dir="ltr" style="display:block;text-align:left;font-size:12px;opacity:.85">${esc((code || "error") + " — " + msg.slice(0, 160))}</small>`;
+    $("#e_save").disabled = false; }
 }
 async function delProduct(id) {
   await commitFast([{t: "delete", c: "products", id}, {t: "delete", c: "inv", id}, {t: "delete", c: "costs", id}], "delProduct");
