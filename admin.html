@@ -489,7 +489,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.5";
+const APP_VERSION = "1.8.6";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -506,8 +506,8 @@ const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r2 = n => Math.round((+n || 0) * 100) / 100;
-const fmt = n => `<bdi>${Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " ")}</bdi> دج`;
-const fmtT = n => Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, " ") + " دج";
+const fmt = n => `<bdi>${Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, "\u00A0")}</bdi> دج`;
+const fmtT = n => Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, "\u00A0") + " دج";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return isFinite(x) ? x : 0; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -570,7 +570,7 @@ const pScale = () => +(ls("lp_pscale") || 1);
 // تيكي البيع: نفس شكل البون تاعنا (جدول السلعة · الكمية · السعر · المبلغ)، يعمّر عرض الورقة (vw = عرض الورقة)
 function ticketPrintHTML(s) {
   const d = new Date(s.ts || Date.now()), k = pScale();
-  const n = v => Math.round(+v || 0).toLocaleString("fr-FR").replace(/ | /g, " ");
+  const n = v => Math.round(+v || 0).toLocaleString("fr-FR").replace(/ | /g, "\u00A0");
   const q = i => i.unit === "kg" ? (i.qty < 1 ? Math.round(i.qty * 1000) + " g" : String(i.qty).replace(".", ",") + " kg") : i.qty;
   const items = s.items || [], P2 = x => String(x).padStart(2, "0");
   return `<!DOCTYPE html><html dir="ltr"><head><meta charset="utf-8"><title> </title><style>
@@ -1894,7 +1894,7 @@ async function setStatus(id, s) {
   try { await commitFast(ops, "order"); toast("تبدّلت الحالة: " + STATUS[s]); sendStockMsgs(msgs); } catch (e) {}
 }
 /* البون تاع الطلبية (نفس بون الموقع) */
-const fmtDA = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/[  ]/g, " ");
+const fmtDA = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/[  ]/g, "\u00A0");
 function bonHTML(x) {
   const c = x.customer || {}, d = new Date(x.ts || Date.now()), items = x.items || [];
   const nb = items.reduce((s, i) => s + (i.qty || 1), 0), w = i => i.unit !== "kg" ? null : (i.grams >= 1000 ? (i.grams / 1000).toString().replace(".", ",") + " kg" : i.grams + " g");
@@ -2796,7 +2796,7 @@ function cashReport() {
 }
 function printCashReport() {
   const c = CASH() || {}, k = c.close || {}, own = isOwner(), x = k.counted != null ? k : cashSync(), d = new Date();
-  const n = v => Math.round(+v || 0).toLocaleString("fr-FR").replace(/ | /g, " ");
+  const n = v => Math.round(+v || 0).toLocaleString("fr-FR").replace(/ | /g, "\u00A0");
   const R = (a, b) => `<div class="r"><span>${a}</span><b>${b}</b></div>`;
   printDoc(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title> </title><style>
 @page{margin:0}*{box-sizing:border-box}html{font-size:calc(${pScale()} * 3.9vw)}

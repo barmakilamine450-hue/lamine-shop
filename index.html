@@ -218,7 +218,7 @@ const STATUS = {new:"جديدة",conf:"مؤكدة",ship:"مبعوثة",done:"م�
    ============================================================ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = n => Math.round(n).toLocaleString("fr-DZ").replace(/ | /g," ") + " دج";
+const fmt = n => Math.round(n).toLocaleString("fr-DZ").replace(/ | /g,"\u00A0") + " دج";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add("hidden"),2200)}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
@@ -467,8 +467,8 @@ function waNum(p){p=String(p).replace(/\D/g,"");return p.startsWith("0")?"213"+p
 /* ============================================================
    البون (Ticket)
    ============================================================ */
-const fmtN = n => Math.round(+n||0).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g," ");
-const fmtDA = n => (Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ | /g," ");
+const fmtN = n => Math.round(+n||0).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g,"\u00A0");
+const fmtDA = n => (Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ | /g,"\u00A0");
 function bonWeight(i){ if(i.unit!=="kg") return null; const g=i.grams; return g>=1000 ? (g/1000).toString().replace(".",",")+" kg" : g+" g"; }
 function bonHTML(x){
   const c=x.customer||{}, d=new Date(x.ts||Date.now()), p2=n=>String(n).padStart(2,"0");
