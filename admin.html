@@ -472,6 +472,8 @@ html[data-theme="dark"] .rvbar{background:#3A2616;color:#F2E8DF}
 .vrow .vcol{order:1}.vrow .vname,.vrow .vlab{order:2;flex:1 1 calc(100% - 150px)}.vrow [title="صوّر اللون"]{order:3}.vrow .mini.red{order:4}
 .vrow .vbc{order:5;flex:1 1 calc(100% - 60px)}.vrow [title="سكانّي الباركود"]{order:6}
 
+.nvpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.nvpad button{height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg2,transparent);color:var(--ink);font-size:24px;font-weight:900;font-family:inherit}.nvpad button.on{background:var(--brand,#e07a2e);border-color:var(--brand,#e07a2e);color:#fff}
+
 </style>
 </head>
 <body>
@@ -489,7 +491,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.6";
+const APP_VERSION = "1.8.7";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1553,7 +1555,8 @@ function editProduct(id, preset={}) {
   EP.imgs = EP.img ? [EP.img] : []; EP._extra0 = 0;
   { const V = pVars(EP), B = (inv.bcs || []).filter(b => b && b.bc), used = new Set(); EP.vrows = [];
     B.forEach(b => { const x = V.find(z => z.id === b.v); EP.vrows.push({vid: x ? x.id : "", name: x ? x.name : "", hex: x ? x.hex : "", bc: b.bc}); if (x) used.add(x.id); });
-    V.forEach(x => { if (!used.has(x.id)) EP.vrows.push({vid: x.id, name: x.name, hex: x.hex, bc: ""}); }); }
+    V.forEach(x => { if (!used.has(x.id)) EP.vrows.push({vid: x.id, name: x.name, hex: x.hex, bc: ""}); });
+    const sp = splitNumRows(EP.vrows); if (sp) { EP.vrows = sp.rows; setTimeout(() => toast(`✂️ فرّقت الأرقام تاع «${sp.names.join("، ")}» — اضغط 💾 حفظ`, 5000), 500); } }
   const cats = [...new Set(S.products.map(x => x.cat).filter(Boolean))];
   modal(`<h2>${p ? "✏️ تعديل السلعة" : "➕ سلعة جديدة"}<button class="x" onclick="closeModal()">×</button></h2>
     <div class="imgs" id="e_prev"></div>
@@ -1608,22 +1611,42 @@ function collectVars() {
   return {variants, bcs};
 }
 /* 🔢 لون واحد بزاف أرقام: «أبيض» + 0 1 2 3 4 6 ← 6 أنواع «أبيض · رقم 0»... */
+// «أبيض رقم 0 1 2 3 4 6» (نوع واحد بزاف أرقام) ← نفرّقوه أنواع
+function numsOf(t) { return (t || "").split(/[\s,،;\-\/.+]+/).map(x => x.trim()).filter(Boolean); }
+function splitNumRows(rows) {
+  let hit = false; const names = [], out = [];
+  for (const r of rows || []) {
+    const m = (r.name || "").match(/^(.*?)\s*(?:·\s*)?رقم\s*(.+)$/), nums = m ? numsOf(m[2]) : [];
+    if (m && m[1].trim() && nums.length > 1 && nums.every(n => /^\d{1,3}$/.test(n)) && !r.bc) {
+      hit = true; names.push(m[1].trim()); nums.forEach(n => out.push({vid: "", name: `${m[1].trim()} · رقم ${n}`, hex: r.hex, bc: "", isVar: true}));
+    } else out.push(r);
+  }
+  return hit ? {rows: out, names} : null;
+}
+let NV = new Set();
+function nvDraw() { const b = $("#nv_pad"); if (b) b.innerHTML = [...Array(10).keys()].map(n => `<button class="${NV.has(String(n)) ? "on" : ""}" onclick="nvTog('${n}')">${n}</button>`).join("") + [...NV].filter(n => !/^\d$/.test(n)).map(n => `<button class="on" onclick="nvTog('${esc(n)}')">${esc(n)}</button>`).join(""); }
+function nvTog(n) { NV.has(n) ? NV.delete(n) : NV.add(n); nvDraw(); }
+function nvMore() { const i = $("#nv_more"); numsOf(i.value).forEach(n => NV.add(n)); i.value = ""; nvDraw(); }
 function openNumVars() {
+  NV = new Set();
   const o = document.createElement("div"); o.className = "cpov"; o.id = "cpov";
   o.innerHTML = `<div class="cpbox"><h3>🔢 لون مع الأرقام تاعو<button class="x" onclick="closeCP()">×</button></h3>
     <label class="f">اللون</label><div class="cpres"><input type="color" id="nv_hex" value="#F3EEE0" style="width:52px;height:48px;border:0;border-radius:12px;padding:0;background:none"><input class="in" id="nv_name" placeholder="مثلاً: أبيض"></div>
-    <label class="f">الأرقام اللي عندك في هاد اللون</label><input class="in" id="nv_nums" inputmode="numeric" dir="ltr" placeholder="مثلاً: 0 1 2 3 4 6" style="font-size:22px;letter-spacing:2px">
-    <p class="muted" style="font-size:13px;margin:6px 2px 0">فرّق بين الأرقام بفراغ. إذا اللون فيه رقم واحد اكتب رقم واحد (مثلاً 1).</p>
+    <label class="f">اضغط على الأرقام اللي عندك في هاد اللون</label><div class="nvpad" id="nv_pad"></div>
+    <div class="cpres" style="margin-top:8px"><input class="in" id="nv_more" dir="ltr" placeholder="رقم آخر (مثلاً 10)" style="font-size:16px;font-weight:700" onkeydown="if(event.key==='Enter')nvMore()"><button class="btn ghost sm" onclick="nvMore()">➕</button></div>
+    <p class="muted" style="font-size:13px;margin:6px 2px 0">إذا اللون فيه رقم واحد، اضغط غير عليه (مثلاً 1).</p>
     <div class="grid2" style="margin-top:12px"><button class="btn" onclick="addNumVars(false)">✅ زيد</button><button class="btn ghost" onclick="addNumVars(true)">➕ زيد ولون آخر</button></div></div>`;
-  document.body.appendChild(o); setTimeout(() => $("#nv_name") && $("#nv_name").focus(), 80);
+  document.body.appendChild(o); nvDraw(); setTimeout(() => $("#nv_name") && $("#nv_name").focus(), 80);
 }
 function addNumVars(more) {
-  const name = ($("#nv_name").value || "").trim(), hex = $("#nv_hex").value, nums = ($("#nv_nums").value || "").split(/[\s,،;\-\/]+/).map(x => x.trim()).filter(Boolean);
+  nvMore(); let name = ($("#nv_name").value || "").trim(); const hex = $("#nv_hex").value;
+  const m = name.match(/^(.*?)\s*(?:·\s*)?رقم\s*(.+)$/); if (m && m[1].trim()) { numsOf(m[2]).forEach(n => NV.add(n)); name = m[1].trim(); }
+  const nums = [...NV].sort((a, b) => (+a) - (+b) || a.localeCompare(b));
   if (!name) return toast("اكتب اسم اللون");
   EP.vrows = EP.vrows || [];
   (nums.length ? nums : [""]).forEach(n => EP.vrows.push({vid: "", name: n ? `${name} · رقم ${n}` : name, hex, bc: "", isVar: true}));
   drawVRows(); toast(`🎨 ${name}: ${nums.length || 1} نوع`, 1600);
-  if (more) { $("#nv_name").value = ""; $("#nv_nums").value = ""; $("#nv_name").focus(); return; }
+  if (more) { $("#nv_name").value = ""; NV = new Set(); nvDraw(); $("#nv_name").focus(); return; }
   closeCP();
 }
 /* 📸 اللون من الصورة: البرنامج يشوف اللون ويعطيه اسم (بلا أنترنت) */
