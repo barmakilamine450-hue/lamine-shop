@@ -378,10 +378,10 @@ function updT(){const p=pick.p;const t=p.unit==="kg"?p.price*pick.grams/1000:p.p
 // الأنواع: إذا الأسماء «لون · رقم» نختارو اللون من بعد الرقم
 function renderV(){
   const p=pick.p,V=vars(p),box=$("#vbox");if(!box)return;
-  const two=V.length>1&&V.every(x=>x.name.includes(" · "));
+  const two=V.length>1&&V.every(x=>x.name.includes(" · ")||/\sرقم\s*\S+/.test(x.name));
   const chip=(x,lbl)=>`<button class="${pick.v===x.id?"on":""}" onclick="pick.v='${esc(x.id)}';renderV()"><i style="background:${esc(x.hex||"#ccc")}"></i>${esc(lbl)}</button>`;
   if(!two){box.innerHTML=`<label class="f">🎨 اختار اللون / النوع</label><div class="vch" id="vch">${V.map(x=>chip(x,x.name)).join("")}</div>`;return}
-  const head=x=>x.name.split(" · ")[0].trim(), tail=x=>x.name.split(" · ").slice(1).join(" · ").trim();
+  const head=x=>x.name.includes(" · ")?x.name.split(" · ")[0].trim():x.name.replace(/\s*[-–]?\s*رقم.*$/,"").trim(), tail=x=>x.name.includes(" · ")?x.name.split(" · ").slice(1).join(" · ").trim():(x.name.match(/رقم.*$/)||[""])[0].trim();
   const groups=[...new Set(V.map(head))]; if(pick.v){const x=V.find(z=>z.id===pick.v);if(x)pick.c=head(x)}
   const sub=V.filter(x=>head(x)===pick.c);
   if(pick.c&&sub.length===1&&pick.v!==sub[0].id){pick.v=sub[0].id}

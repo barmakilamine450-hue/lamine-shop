@@ -489,7 +489,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.4";
+const APP_VERSION = "1.8.5";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1572,7 +1572,8 @@ function editProduct(id, preset={}) {
     <div id="e_expc" class="chips" style="margin-top:6px;flex-wrap:wrap"></div>
     <div class="vbox"><div class="vhd"><b>🎨 الألوان / الأنواع · باركودات أخرى</b><small class="muted">مثلاً عجينة سكر: كل لون باسمو وبالباركود تاعو. كي تسكانّي الباركود يطلع اللون ديريكت.</small></div>
       <div id="e_vars"></div>
-      <button class="btn sm" style="margin-top:10px" onclick="colorFromPhoto(-1)">📸 صوّر السلعة واللون يتكتب وحدو</button>
+      <button class="btn sm" style="margin-top:10px" onclick="openNumVars()">🔢 زيد لون مع الأرقام تاعو (كيما العقاش)</button>
+      <button class="btn ghost sm" style="margin-top:8px" onclick="colorFromPhoto(-1)">📸 صوّر السلعة واللون يتكتب وحدو</button>
       <div class="grid2" style="margin-top:8px"><button class="btn ghost sm" onclick="addVRow(true)">🎨 زيد لون بيدي</button><button class="btn ghost sm" onclick="addVRow(false)">🔢 زيد باركود آخر</button></div></div>
     <label class="f">وصف قصير (يبان للزبائن)</label><textarea class="in" id="e_desc" rows="2">${esc(EP.desc)}</textarea>
     <div class="seg" style="margin-top:12px"><button id="e_stock" class="${EP.stock !== false ? "on" : ""}" onclick="EP.stock=!(EP.stock!==false);EP.autoOut=false;this.classList.toggle('on');this.textContent=EP.stock!==false?'✅ متوفرة':'⛔ نفدت'">${EP.stock !== false ? "✅ متوفرة" : "⛔ نفدت"}</button>
@@ -1605,6 +1606,25 @@ function collectVars() {
   for (const r of R) { if (!r.name) continue; let x = variants.find(z => z.name === r.name); if (!x) { x = {id: r.vid || "v" + Math.random().toString(36).slice(2, 9), name: r.name, hex: r.hex || ""}; variants.push(x); } r.vid = x.id; }
   for (const r of R) if (r.bc && !bcs.some(b => b.bc === r.bc)) bcs.push({bc: r.bc, v: r.name ? r.vid : ""});
   return {variants, bcs};
+}
+/* 🔢 لون واحد بزاف أرقام: «أبيض» + 0 1 2 3 4 6 ← 6 أنواع «أبيض · رقم 0»... */
+function openNumVars() {
+  const o = document.createElement("div"); o.className = "cpov"; o.id = "cpov";
+  o.innerHTML = `<div class="cpbox"><h3>🔢 لون مع الأرقام تاعو<button class="x" onclick="closeCP()">×</button></h3>
+    <label class="f">اللون</label><div class="cpres"><input type="color" id="nv_hex" value="#F3EEE0" style="width:52px;height:48px;border:0;border-radius:12px;padding:0;background:none"><input class="in" id="nv_name" placeholder="مثلاً: أبيض"></div>
+    <label class="f">الأرقام اللي عندك في هاد اللون</label><input class="in" id="nv_nums" inputmode="numeric" dir="ltr" placeholder="مثلاً: 0 1 2 3 4 6" style="font-size:22px;letter-spacing:2px">
+    <p class="muted" style="font-size:13px;margin:6px 2px 0">فرّق بين الأرقام بفراغ. إذا اللون فيه رقم واحد اكتب رقم واحد (مثلاً 1).</p>
+    <div class="grid2" style="margin-top:12px"><button class="btn" onclick="addNumVars(false)">✅ زيد</button><button class="btn ghost" onclick="addNumVars(true)">➕ زيد ولون آخر</button></div></div>`;
+  document.body.appendChild(o); setTimeout(() => $("#nv_name") && $("#nv_name").focus(), 80);
+}
+function addNumVars(more) {
+  const name = ($("#nv_name").value || "").trim(), hex = $("#nv_hex").value, nums = ($("#nv_nums").value || "").split(/[\s,،;\-\/]+/).map(x => x.trim()).filter(Boolean);
+  if (!name) return toast("اكتب اسم اللون");
+  EP.vrows = EP.vrows || [];
+  (nums.length ? nums : [""]).forEach(n => EP.vrows.push({vid: "", name: n ? `${name} · رقم ${n}` : name, hex, bc: "", isVar: true}));
+  drawVRows(); toast(`🎨 ${name}: ${nums.length || 1} نوع`, 1600);
+  if (more) { $("#nv_name").value = ""; $("#nv_nums").value = ""; $("#nv_name").focus(); return; }
+  closeCP();
 }
 /* 📸 اللون من الصورة: البرنامج يشوف اللون ويعطيه اسم (بلا أنترنت) */
 const CNAMES = [["أبيض","#FFFFFF"],["أبيض كريمي","#FFF8E7"],["كريمي","#F3E5C3"],["بيج","#D9C3A0"],["أسود","#141414"],["رمادي فاتح","#C8C8C8"],["رمادي","#8C8C8C"],["رمادي غامق","#4A4A4A"],
