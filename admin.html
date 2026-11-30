@@ -491,7 +491,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.7";
+const APP_VERSION = "1.8.8";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -511,7 +511,7 @@ const r2 = n => Math.round((+n || 0) * 100) / 100;
 const fmt = n => `<bdi>${Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, "\u00A0")}</bdi> دج`;
 const fmtT = n => Math.round(+n || 0).toLocaleString("fr-FR").replace(/[  ]/g, "\u00A0") + " دج";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return isFinite(x) ? x : 0; };
+const num = v => { const x = parseFloat(String(v ?? "").replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x6F0).replace(/[٫,]/g, ".").replace(/[\s\u00A0٬]/g, "")); return isFinite(x) ? x : 0; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pad = n => String(n).padStart(2, "0");
 const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -721,8 +721,10 @@ let DB = Demo;
 async function commitFast(ops, label="") {
   const p = DB.commit(ops);
   p.catch(e => { console.error("commit", label, e); toast("❌ ما تحفظش: " + (e.code === "permission-denied" ? "ما عندكش الصلاحية" : (e.code ? e.code + " · " : "") + (e.message || e)), 8000); });
-  await Promise.race([p, sleep(1200)]);
-  return p;
+  let st = 0; p.then(() => st = 1, () => st = 2);
+  await Promise.race([p.catch(() => {}), sleep(1500)]);
+  if (st === 2) return p; // غلطة سريعة (صلاحية، حجم...) نرجعوها
+  // نجحت، ولا الأنترنت ثقيلة: نكمّلو، وFirebase يبعثها وحدو كي ترجع الشبكة
 }
 
 /* ============================================================
@@ -2241,7 +2243,8 @@ VIEWS.settings = {
         <div class="it" onclick="openStaff()"><div class="th">👥</div><div class="t"><b>الخدامين</b><small>${S.staff.filter(s => s.active).length} خدام · زيد ولا وقّف</small></div><span>←</span></div>
         ${S.lvl !== "admin" ? `<div class="it" onclick="openPins()"><div class="th">🔐</div><div class="t"><b>الكودات</b><small>المدير، الأدمن، العامل · كل واحد بالكود تاعو</small></div><span>←</span></div>
         <div class="it" onclick="ls('lp_lock',!lockOn());renderPage();toast(lockOn()?'🔐 الكود يتطلب كي يتحل البرنامج في هاد الجهاز':'الكود ما يتطلبش في هاد الجهاز')"><div class="th">🔒</div><div class="t"><b>اطلب الكود في هاد الجهاز</b><small>${lockOn() ? "✅ مشعولة" : "⛔ مطفية"}</small></div><span>←</span></div>` : ""}
-        <div class="it" onclick="backup()"><div class="th">💾</div><div class="t"><b>نسخة احتياطية</b><small>حمّل كامل البيانات في ملف</small></div><span>←</span></div>` : ""}
+        <div class="it" onclick="backup()"><div class="th">💾</div><div class="t"><b>نسخة احتياطية</b><small>حمّل كامل البيانات في ملف</small></div><span>←</span></div>
+        ${S.lvl !== "admin" ? `<div class="it" onclick="openWipe()"><div class="th">🗑️</div><div class="t"><b>مسح البيانات</b><small>نبداو من جديد: البونات، الصندوق، الكريدي...</small></div><span>←</span></div>` : ""}` : ""}
         <div class="it" onclick="ls('lp_openpos',!ls('lp_openpos'));renderPage();toast(ls('lp_openpos')?'✅ الكاسة تتحل مباشرة في هاد الجهاز':'الرئيسية تتحل في الأول')"><div class="th">🖥️</div><div class="t"><b>فتح الكاسة مباشرة</b><small>في هاد الجهاز: كي تدخل تتحل الكاسة ديريكت</small></div><span class="pill ${ls("lp_openpos") ? "p-ok" : "p-mut"}">${ls("lp_openpos") ? "مشعول" : "مطفي"}</span></div>
         <div class="it" onclick="openTheme()"><div class="th">🎨</div><div class="t"><b>الألوان</b><small>فاتح · رمادي هادي · داكن (يريّح العينين)</small></div><span>←</span></div>
         <div class="it" onclick="openPrintCfg()"><div class="th">🖨️</div><div class="t"><b>الطباعة</b><small>حجم الكتابة في التيكي · تجربة الطباعة</small></div><span>←</span></div>
@@ -2338,6 +2341,42 @@ async function backup() {
   const out = {app: "lamine-pro", v: 1, at: new Date().toISOString()};
   for (const c of cols) out[c] = await DB.list(c).catch(() => []);
   dl(`lamine-pro-backup-${todayISO()}.json`, JSON.stringify(out));
+}
+
+// ===== 🗑️ مسح البيانات (نبداو من جديد) =====
+const WIPE = [
+  {k: "sales", t: "🧾 البونات والمبيعات + الصندوق", c: ["sales"], cash: true, on: 1},
+  {k: "moves", t: "📊 حركات المخزون (الدخول والخروج)", c: ["moves"], on: 1},
+  {k: "qty", t: "🔢 الكميات ترجع 0 (السلع والباركودات يبقاو)", qty: true, on: 0},
+  {k: "debts", t: "📒 الزبائن والكريدي", c: ["customers", "debtTx"], on: 1},
+  {k: "buy", t: "🛒 المشتريات والموردين", c: ["purchases", "suppliers", "supTx"], on: 1},
+  {k: "orders", t: "🌐 طلبيات الموقع", c: ["orders"], on: 1},
+  {k: "prods", t: "🍰 السلع كامل (الأسماء، الأسعار، الصور، الباركودات)", c: ["products", "inv", "costs", "batches", "pimgs"], on: 0, warn: 1}
+];
+function openWipe() {
+  modal(`<h2>🗑️ مسح البيانات<button class="x" onclick="closeModal()">×</button></h2>
+    <p class="muted" style="margin-top:0">اختار واش تمسح. ⚠️ اللي يتمسح ما يرجعش. الأحسن دير <b>💾 نسخة احتياطية</b> قبل.</p>
+    ${WIPE.map(w => `<label style="display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:800${w.warn ? ";color:var(--bad)" : ""}"><input type="checkbox" id="wp_${w.k}" ${w.on ? "checked" : ""} style="width:22px;height:22px;flex:none">${w.t}</label>`).join("")}
+    <label class="f" style="margin-top:12px">باش تأكد، اكتب: <b>امسح</b></label><input class="in" id="wp_ok" placeholder="امسح">
+    <div style="height:12px"></div><button class="btn red" id="wp_go" onclick="doWipe()">🗑️ امسح</button>
+    <div style="height:8px"></div><button class="btn ghost" onclick="backup()">💾 نسخة احتياطية قبل</button>`);
+}
+async function doWipe() {
+  if (($("#wp_ok").value || "").trim() !== "امسح") return toast("اكتب «امسح» باش تأكد");
+  const sel = WIPE.filter(w => $("#wp_" + w.k) && $("#wp_" + w.k).checked); if (!sel.length) return toast("ما اخترت والو");
+  const go = $("#wp_go"); go.disabled = true;
+  let n = 0;
+  try {
+    for (const w of sel) {
+      for (const c of w.c || []) {
+        const L = await DB.list(c);
+        for (let i = 0; i < L.length; i += 400) { await DB.commit(L.slice(i, i + 400).map(d => ({t: "del", c, id: d.id}))); n += Math.min(400, L.length - i); go.textContent = `⏳ ${n} ...`; }
+      }
+      if (w.cash) { const M = (await DB.list("meta")).filter(d => /^cash_/.test(d.id)); if (M.length) await DB.commit(M.map(d => ({t: "del", c: "meta", id: d.id}))); n += M.length; Object.keys(S.meta).filter(k => /^cash_/.test(k)).forEach(k => S.meta[k] = null); }
+      if (w.qty && !sel.some(x => x.k === "prods")) { const I = await DB.list("inv"); for (let i = 0; i < I.length; i += 400) await DB.commit(I.slice(i, i + 400).filter(d => d.qty != null).map(d => ({t: "update", c: "inv", id: d.id, d: {qty: 0, updatedAt: Date.now()}}))); n += I.length; }
+    }
+    closeModal(); toast(`✅ تمسحو ${n} حاجة`, 4000); setTimeout(() => location.reload(), 1500);
+  } catch (e) { go.disabled = false; go.textContent = "🗑️ امسح"; toast("❌ ما كملش المسح: " + (e.code || e.message), 8000); }
 }
 
 // ===== إعدادات الطباعة =====
@@ -2744,11 +2783,12 @@ function openCash(auto) {
   setTimeout(() => $("#cs_o") && $("#cs_o").focus(), 80);
 }
 async function saveOpen() {
-  const a = num($("#cs_o").value);
-  try { await commitFast([{t: "set", c: "meta", id: cashKey(), d: {day: todayISO(), open: {amt: a, ts: Date.now(), by: S.me.name}, outs: []}, merge: true}]); }
-  catch (e) { return toast("❌ ما تسجّلش: " + (e.code || e.message)); }
-  S.meta[cashKey()] = Object.assign({}, CASH() || {}, {day: todayISO(), open: {amt: a, ts: Date.now(), by: S.me.name}, outs: (CASH() || {}).outs || []});
-  closeModal(); toast(`☀️ الصندوق تحلّ · صرف الصباح ${fmtT(a)}`); if (S.tab === "home") renderPage();
+  const b = $("#ov .btn"); if (b && b.disabled) return; if (b) { b.disabled = true; b.textContent = "⏳ ..."; }
+  const a = num($("#cs_o").value), by = (S.me && S.me.name) || "", open = {amt: a, ts: Date.now(), by};
+  S.meta[cashKey()] = Object.assign({}, CASH() || {}, {day: todayISO(), open, outs: (CASH() || {}).outs || []});
+  closeModal(); toast(`☀️ الصندوق تحلّ · صرف الصباح ${fmtT(a)}`); renderPage();
+  try { await commitFast([{t: "set", c: "meta", id: cashKey(), d: {day: todayISO(), open, outs: (CASH() || {}).outs || []}, merge: true}]); }
+  catch (e) { toast("❌ الصندوق ما تسجّلش: " + (e.code || e.message), 8000); }
 }
 // ===== خرجات من الصندوق =====
 function cashOut() {
