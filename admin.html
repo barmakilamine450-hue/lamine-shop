@@ -491,7 +491,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.8";
+const APP_VERSION = "1.8.9";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -718,9 +718,15 @@ const Demo = {
 let DB = Demo;
 
 /* كتابة بلا ما نستناو الأنترنت (الكاسة تخدم حتى بلا شبكة) */
+/* الآيفون: كي يرجع البرنامج من الخلفية، ذاكرة Firebase تتقطع (failed-precondition) ← نعاودو نحلّوه */
+function fpFix(e) {
+  if (!e || e.code !== "failed-precondition" || /index/i.test(e.message || "")) return false;
+  const t = +sessionStorage.getItem("lp_fp") || 0; if (Date.now() - t < 60000) return false;
+  sessionStorage.setItem("lp_fp", Date.now()); toast("🔄 البرنامج يعاود يتحل... من بعد عاود جرّب", 3000); setTimeout(() => location.reload(), 1500); return true;
+}
 async function commitFast(ops, label="") {
   const p = DB.commit(ops);
-  p.catch(e => { console.error("commit", label, e); toast("❌ ما تحفظش: " + (e.code === "permission-denied" ? "ما عندكش الصلاحية" : (e.code ? e.code + " · " : "") + (e.message || e)), 8000); });
+  p.catch(e => { console.error("commit", label, e); if (fpFix(e)) return; toast("❌ ما تحفظش: " + (e.code === "permission-denied" ? "ما عندكش الصلاحية" : (e.code ? e.code + " · " : "") + (e.message || e)), 8000); });
   let st = 0; p.then(() => st = 1, () => st = 2);
   await Promise.race([p.catch(() => {}), sleep(1500)]);
   if (st === 2) return p; // غلطة سريعة (صلاحية، حجم...) نرجعوها
@@ -1783,7 +1789,7 @@ async function saveProd(isEdit) {
     if (!isEdit) { if (bc) { S.inv[id] = Object.assign(S.inv[id] || {}, {barcode: bc}); } setTimeout(() => ask(`✅ تحفظت «${esc(EP.name)}». تطبع الملصق تاعها؟`, () => openLabel(id), "🏷️ إيه، اطبع", false), 400); } }
   catch (e) {
     const code = (e && (e.code || "")) + "", msg = (e && e.message || "") + "";
-    console.error("saveProd", e);
+    console.error("saveProd", e); if (fpFix(e)) return;
     // الصورة كبيرة بزاف: نصغّروها ونعاودو مرة وحدة
     if (/invalid-argument|exceed|too large|bytes|size/i.test(code + " " + msg) && !EP._small && EP.imgs && EP.imgs[0]) { EP._small = 1; EP.imgs[0] = await shrinkImg(EP.imgs[0], 420, 0.6); $("#e_save").disabled = false; return saveProd(isEdit); }
     $("#e_err").innerHTML = code === "permission-denied" ? "❌ ما تحفظتش: هاد الحساب ما عندوش صلاحية المدير. اخرج وادخل بحساب المدير (نفس اللي في الميكرو)."
@@ -2376,7 +2382,7 @@ async function doWipe() {
       if (w.qty && !sel.some(x => x.k === "prods")) { const I = await DB.list("inv"); for (let i = 0; i < I.length; i += 400) await DB.commit(I.slice(i, i + 400).filter(d => d.qty != null).map(d => ({t: "update", c: "inv", id: d.id, d: {qty: 0, updatedAt: Date.now()}}))); n += I.length; }
     }
     closeModal(); toast(`✅ تمسحو ${n} حاجة`, 4000); setTimeout(() => location.reload(), 1500);
-  } catch (e) { go.disabled = false; go.textContent = "🗑️ امسح"; toast("❌ ما كملش المسح: " + (e.code || e.message), 8000); }
+  } catch (e) { go.disabled = false; go.textContent = "🗑️ امسح"; if (fpFix(e)) return; toast("❌ ما كملش المسح: " + (e.code || e.message), 8000); }
 }
 
 // ===== إعدادات الطباعة =====
