@@ -491,7 +491,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.8.9";
+const APP_VERSION = "1.9.0";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -2250,7 +2250,8 @@ VIEWS.settings = {
         ${S.lvl !== "admin" ? `<div class="it" onclick="openPins()"><div class="th">🔐</div><div class="t"><b>الكودات</b><small>المدير، الأدمن، العامل · كل واحد بالكود تاعو</small></div><span>←</span></div>
         <div class="it" onclick="ls('lp_lock',!lockOn());renderPage();toast(lockOn()?'🔐 الكود يتطلب كي يتحل البرنامج في هاد الجهاز':'الكود ما يتطلبش في هاد الجهاز')"><div class="th">🔒</div><div class="t"><b>اطلب الكود في هاد الجهاز</b><small>${lockOn() ? "✅ مشعولة" : "⛔ مطفية"}</small></div><span>←</span></div>` : ""}
         <div class="it" onclick="backup()"><div class="th">💾</div><div class="t"><b>نسخة احتياطية</b><small>حمّل كامل البيانات في ملف</small></div><span>←</span></div>
-        ${S.lvl !== "admin" ? `<div class="it" onclick="openWipe()"><div class="th">🗑️</div><div class="t"><b>مسح البيانات</b><small>نبداو من جديد: البونات، الصندوق، الكريدي...</small></div><span>←</span></div>` : ""}` : ""}
+        ${S.lvl !== "admin" ? `<div class="it" onclick="openRestoreQty()"><div class="th">↩️</div><div class="t"><b>رجّع الكميات</b><small>الكميات اللي نقصوها البونات ترجع للمخزون</small></div><span>←</span></div>
+        <div class="it" onclick="openWipe()"><div class="th">🗑️</div><div class="t"><b>مسح البيانات</b><small>نبداو من جديد: البونات، الصندوق، الكريدي...</small></div><span>←</span></div>` : ""}` : ""}
         <div class="it" onclick="ls('lp_openpos',!ls('lp_openpos'));renderPage();toast(ls('lp_openpos')?'✅ الكاسة تتحل مباشرة في هاد الجهاز':'الرئيسية تتحل في الأول')"><div class="th">🖥️</div><div class="t"><b>فتح الكاسة مباشرة</b><small>في هاد الجهاز: كي تدخل تتحل الكاسة ديريكت</small></div><span class="pill ${ls("lp_openpos") ? "p-ok" : "p-mut"}">${ls("lp_openpos") ? "مشعول" : "مطفي"}</span></div>
         <div class="it" onclick="openTheme()"><div class="th">🎨</div><div class="t"><b>الألوان</b><small>فاتح · رمادي هادي · داكن (يريّح العينين)</small></div><span>←</span></div>
         <div class="it" onclick="openPrintCfg()"><div class="th">🖨️</div><div class="t"><b>الطباعة</b><small>حجم الكتابة في التيكي · تجربة الطباعة</small></div><span>←</span></div>
@@ -2383,6 +2384,31 @@ async function doWipe() {
     }
     closeModal(); toast(`✅ تمسحو ${n} حاجة`, 4000); setTimeout(() => location.reload(), 1500);
   } catch (e) { go.disabled = false; go.textContent = "🗑️ امسح"; if (fpFix(e)) return; toast("❌ ما كملش المسح: " + (e.code || e.message), 8000); }
+}
+
+// ===== ↩️ رجّع الكميات اللي نقصوها البونات (من حركات المخزون) =====
+let RQ = null;
+async function openRestoreQty() {
+  toast("⏳ ...", 1200);
+  let M = [];
+  try { M = (await DB.list("moves")).filter(m => ["sale", "return", "order"].includes(m.reason)); }
+  catch (e) { if (fpFix(e)) return; return toast("❌ " + (e.code || e.message), 6000); }
+  const by = {}; M.forEach(m => { by[m.pid] = r2((by[m.pid] || 0) + (+m.delta || 0)); });
+  const L = Object.entries(by).filter(([pid, d]) => Math.abs(d) > 0.0001 && prod(pid));
+  if (!L.length) return modal(`<h2>↩️ رجّع الكميات<button class="x" onclick="closeModal()">×</button></h2><p>ما لقيت حتى بيعة في حركات المخزون.</p><p class="muted">إذا مسحت «حركات المخزون»، صلّح الكمية تاع كل سلعة بيدك (📦 المنتجات ← السلعة ← الكمية).</p><button class="btn ghost" onclick="closeModal()">إغلاق</button>`);
+  RQ = {M, L};
+  modal(`<h2>↩️ رجّع الكميات<button class="x" onclick="closeModal()">×</button></h2>
+    <p class="muted" style="margin-top:0">هادي الكميات اللي نقصوها البونات (${M.length} حركة). كي تضغط، يرجعو للمخزون:</p>
+    <div class="list">${L.map(([pid, d]) => { const p = prod(pid), q = qtyOf(pid) || 0; return `<div class="it"><div class="t"><b>${esc(p.name)}</b><small>دروك ${fmtQT(p, q)} ← تولي ${fmtQT(p, r2(q - d))}</small></div><b style="color:var(--ok);white-space:nowrap">+${fmtQT(p, -d)}</b></div>`; }).join("")}</div>
+    <div style="height:12px"></div><button class="btn" id="rq_go" onclick="doRestoreQty()">↩️ رجّعهم للمخزون</button>`);
+}
+async function doRestoreQty() {
+  if (!RQ) return; const go = $("#rq_go"); if (go.disabled) return; go.disabled = true; go.textContent = "⏳ ...";
+  const so = stockOps(RQ.L.map(([pid, d]) => ({pid, delta: -d})), "adjust", "↩️ رجوع البونات المتمسحة");
+  const ops = [...so.ops, ...RQ.M.map(m => ({t: "del", c: "moves", id: m.id}))];
+  try { for (let i = 0; i < ops.length; i += 400) await DB.commit(ops.slice(i, i + 400)); }
+  catch (e) { go.disabled = false; go.textContent = "↩️ رجّعهم للمخزون"; if (fpFix(e)) return; return toast("❌ ما رجعوش: " + (e.code || e.message), 8000); }
+  const n = RQ.L.length; RQ = null; closeModal(); toast(`✅ رجعت الكميات تاع ${n} سلعة`, 4000); renderPage();
 }
 
 // ===== إعدادات الطباعة =====
