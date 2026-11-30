@@ -499,7 +499,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.1";
+const APP_VERSION = "1.9.2";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -768,7 +768,7 @@ const minOf = pid => { const i = S.inv[pid]; return i && i.min != null && i.min 
 function stockState(pid) { const q = qtyOf(pid); if (q == null) return "na"; if (q <= 0) return "out"; if (q <= minOf(pid)) return "low"; return "ok"; }
 const ST_PILL = {
   ok: q => `<span class="pill p-ok">${q}</span>`, low: q => `<span class="pill p-warn">⚠️ ${q}</span>`,
-  out: () => `<span class="pill p-bad">⛔ نفدت</span>`, na: () => `<span class="pill p-mut">ما هيش متبعة</span>`
+  out: q => `<span class="pill p-bad">⛔ نفدت${/^-|^\s*-|−/.test(String(q).replace(/<[^>]+>/g, "")) ? ` (<bdi>${q}</bdi>)` : ""}</span>`, na: () => `<span class="pill p-mut">ما هيش متبعة</span>`
 };
 const stockPill = p => ST_PILL[stockState(p.id)](fmtQ(p, qtyOf(p.id)));
 const costOf = pid => +((S.costs[pid] || {}).cost) || 0;
@@ -1521,15 +1521,16 @@ VIEWS.stock = {
 async function openStock(pid) {
   const p = prod(pid); if (!p) return;
   const inv = S.inv[pid] || null, q = qtyOf(pid), own = isOwner();
-  S.ui.adj = "in";
+  S.ui.adj = q == null || q <= 0 ? "set" : "in";
   modal(`<h2><span style="display:flex;gap:10px;align-items:center">${thumb(p)}<span>${esc(p.name)}<br><small class="muted">${fmt(p.price)} / ${esc(isKg(p) ? "كغ" : unitN(p))}</small></span></span><button class="x" onclick="closeModal()">×</button></h2>
     ${pVars(p).length ? `<div class="vchips">${pVars(p).map(x => { const b = ((inv || {}).bcs || []).find(z => z.v === x.id); return `<span>${sw(x.hex)}${esc(x.name)}${b ? ` <small dir="ltr">${esc(b.bc)}</small>` : ""}</span>`; }).join("")}</div>` : ""}
     <div class="pacts">${own ? `<button onclick="quickPrice('${pid}')"><i>💲</i>السعر</button>` : ""}<button onclick="document.getElementById('aq').focus()"><i>🔢</i>الكمية</button><button onclick="openLabel('${pid}')"><i>🏷️</i>ملصق السعر</button>${own ? `<button onclick="editProduct('${pid}')"><i>✏️</i>تعديل</button><button class="del" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))"><i>🗑️</i>حذف</button>` : ""}</div>
     <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi ${q == null ? "" : stockState(pid) === "out" ? "" : "dark"}"><small>الكمية في المحل</small><b>${q == null ? "ما هيش متبعة" : fmtQ(p, q)}</b></div>
       <div class="kpi"><small>نعلمك كي تهبط لـ</small><b>${fmtQ(p, minOf(pid))}</b></div></div>
+    ${q != null && q <= 0 ? `<div class="note warn">⛔ الكمية دروك <b><bdi>${fmtQT(p, q)}</bdi></b>${q < 0 ? " (تحت الصفر، من بيعات قبل)" : ""}. اختار <b>🟰 جرد</b> واكتب العدد الحقيقي اللي عندك.</div>` : ""}
     ${q == null ? `<div class="note info">هاد السلعة مازال ما هيش متبعة في المخزون. اكتب شحال عندك منها دروك (جرد) باش نبداو نحسبو.</div>` : ""}
     <div class="card" style="background:var(--soft);box-shadow:none">
-      <div class="seg" id="adjseg">${[["in", "➕ دخلت سلعة"], ["out", "➖ نقصت / تكسرت"], ["set", "🟰 جرد (العدد الحقيقي)"]].map(([k, l]) => `<button class="${(q == null ? "set" : "in") === k ? "on" : ""}" onclick="S.ui.adj='${k}';$$('#adjseg button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join("")}</div>
+      <div class="seg" id="adjseg">${[["in", "➕ دخلت سلعة"], ["out", "➖ نقصت / تكسرت"], ["set", "🟰 جرد (العدد الحقيقي)"]].map(([k, l]) => `<button class="${S.ui.adj === k ? "on" : ""}" onclick="S.ui.adj='${k}';$$('#adjseg button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join("")}</div>
       <div class="row2"><div><label class="f">الكمية (${isKg(p) ? "بالكيلو" : esc(unitN(p))})</label><input class="in" id="aq" inputmode="decimal" placeholder="${isKg(p) ? "مثلاً 2.5" : "مثلاً 10"}"></div>
       <div><label class="f">ملاحظة</label><input class="in" id="an" placeholder="اختياري"></div></div>
       <div style="height:10px"></div><button class="btn dark" onclick="saveAdjust('${pid}')">💾 سجّل</button></div>
