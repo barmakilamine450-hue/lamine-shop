@@ -474,6 +474,14 @@ html[data-theme="dark"] .rvbar{background:#3A2616;color:#F2E8DF}
 
 .nvpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.nvpad button{height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg2,transparent);color:var(--ink);font-size:24px;font-weight:900;font-family:inherit}.nvpad button.on{background:var(--brand,#e07a2e);border-color:var(--brand,#e07a2e);color:#fff}
 
+.bvbar .bvnav{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.bvbar .bvnav .in{text-align:center;font-weight:800}
+.bvday{margin-bottom:14px}.bvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 4px;position:sticky;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);z-index:5}
+.bvh small{color:var(--muted);font-weight:800;white-space:nowrap}
+.bvr{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);margin-bottom:7px;cursor:pointer}
+.bvt{font-weight:900;font-size:17px;min-width:52px;color:var(--brand-d)}.bvc{flex:1;min-width:0;display:flex;flex-direction:column}.bvc small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bvp{font-size:12px;font-weight:800;padding:3px 8px;border-radius:10px;background:rgba(31,143,78,.12);color:#1F8F4E;white-space:nowrap}.bvp.d{background:rgba(214,69,65,.12);color:var(--bad)}
+.bvm{font-size:17px;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -491,7 +499,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.9.1";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -932,6 +940,7 @@ async function backfillCosts() {
 const TABS = [
   {k: "home", i: "🏠", t: "الرئيسية"},
   {k: "pos", i: "🧾", t: "الكاسة"},
+  {k: "bons", i: "📚", t: "البونات", owner: true},
   {k: "stock", i: "📦", t: "المنتجات"},
   {k: "exp", i: "⏳", t: "الصلاحية"},
   {k: "orders", i: "🛒", t: "الطلبيات"},
@@ -1463,7 +1472,7 @@ function showTicket(s, fresh=false, autoPrint=false) {
   if (autoPrint) setTimeout(() => printTicket(s), 250);
 }
 async function openSale(id) {
-  const s = S.salesToday.find(x => x.id === id) || (S.ui.rsales || []).find(x => x.id === id) || await DB.get("sales", id);
+  const s = S.salesToday.find(x => x.id === id) || (S.ui.rsales || []).find(x => x.id === id) || ((S.ui.bv || {}).list || []).find(x => x.id === id) || await DB.get("sales", id);
   if (!s) return toast("ما لقيتهاش");
   showTicket(s);
   if (isOwner()) $("#ov .sheet").insertAdjacentHTML("beforeend", `<div style="height:8px"></div><button class="btn ghost" style="color:var(--bad)" onclick="ask('تلغي هاد البيعة؟ السلعة ترجع للمخزون${s.pay === "debt" ? " والكريدي يتنحّى" : ""}.',()=>cancelSale('${s.id}'))">↩️ إلغاء البيعة (رجوع السلعة)</button>`);
@@ -1479,6 +1488,7 @@ async function cancelSale(id) {
   }
   await commitFast(ops, "cancelSale"); toast("↩️ تلغات البيعة ورجعت السلعة"); sendStockMsgs(msgs);
   if (S.ui.rsales) S.ui.rsales = S.ui.rsales.filter(x => x.id !== id), schedule();
+  if (S.ui.bv) S.ui.bv.list = S.ui.bv.list.filter(x => x.id !== id);
 }
 
 /* ============================================================
@@ -2451,7 +2461,7 @@ function renderPD() {
     ["sell", "✔️", "بيع", "F11", "g"], ["sellp", "🖨️", "بيع + طباعة", "F12", "b"],
     ["new", "➕", "بون جديد", "F2", ""], ["hold", "⏸️", "علّق البون", "F8", ""],
     ["cancel", "✖️", "إلغاء البون", "F10", "r"],
-    ...(own ? [["debt", "📒", "كريدي / ناقص", "F6", ""], ["ret", "↩️", "استرجاع", "F5", ""], ["list", "📋", "بيعات اليوم", "F7", ""]] : []),
+    ...(own ? [["debt", "📒", "كريدي / ناقص", "F6", ""], ["ret", "↩️", "استرجاع", "F5", ""], ["list", "📋", "بيعات اليوم", "F7", ""], ["bons", "📚", "كل البونات", "", ""]] : []),
     ["exit", "🚪", "خروج", "F9", "x"]
   ];
   setTimeout(() => { clearInterval(PD_CLOCK); PD_CLOCK = setInterval(() => { const c = $("#pdclock"); if (!c) return clearInterval(PD_CLOCK); c.textContent = new Date().toLocaleTimeString("fr-FR"); }, 1000); }, 0);
@@ -2550,6 +2560,7 @@ function pdAct(k) {
   if (k === "debt") { if (!S.cart.length) return toast("البون فارغ"); S.ui.autoPrint = true; return payDebt(); }
   if (k === "ret") return openDaySales("ret");
   if (k === "list") return openDaySales("list");
+  if (k === "bons") { clearInterval(PD_CLOCK); return go("bons"); }
   if (k === "exit") { clearInterval(PD_CLOCK); return go("home"); } // خروج من الكاسة ← الرئيسية (فيها الإعدادات والقفل)
   if (k === "qty") { if (!it) return toast("اختار سطر"); const v = takeMult(); if (v == null) return toast("اكتب الكمية في الأرقام من بعد اضغط «الكمية»"); it.qty = it.unit === "kg" ? r2(v >= 20 ? v / 1000 : v) : v; saveCart(); drawPD(); posFocus(); return; }
   if (k === "price") { if (!it) return toast("اختار سطر"); const v = takeMult(); if (v == null) return cartPrice(i); it.price = v; saveCart(); drawPD(); posFocus(); return; }
@@ -3172,6 +3183,82 @@ async function runLblJob(j) {
 }
 function lblBeat() { DB.set("meta", "lblStation", {kind: "station", ts: Date.now(), printer: (LPH && LPH.label) || ""}).catch(() => {}); }
 setInterval(async () => { if (!IS_WIN) return; if (LBLQ) { if (await lpPing(true)) lblBeat(); } else lblStation(); }, 60000);
+
+/* ============================================================
+   📚 أرشيف البونات: كل البونات المسجّلة (حتى من شهور)، بالتاريخ والوقت
+   ============================================================ */
+const BV = () => S.ui.bv || (S.ui.bv = {day: "", list: [], end: false, busy: false, q: "", loaded: false});
+const BV_PAY = {cash: "نقداً", debt: "كريدي", order: "الموقع"};
+function bvDayName(ts) { return new Date(ts).toLocaleDateString("ar-DZ", {weekday: "long", day: "numeric", month: "long", year: "numeric"}); }
+const bvTime = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+async function bvLoad(reset) {
+  const v = BV(); if (v.busy) return;
+  if (reset) { v.list = []; v.end = false; }
+  if (v.end) return;
+  v.busy = true; bvDraw();
+  try {
+    let more;
+    if (v.day) {
+      const a = dayStart(new Date(v.day + "T00:00:00")), b = a + 86400000;
+      more = await DB.list("sales", {where: [["ts", ">=", a], ["ts", "<", b]], order: ["ts", "desc"], limit: 500});
+      v.end = true;
+    } else {
+      const last = v.list.length ? v.list[v.list.length - 1].ts : Date.now() + 60000;
+      more = await DB.list("sales", {where: [["ts", "<", last]], order: ["ts", "desc"], limit: 60});
+      if (more.length < 60) v.end = true;
+    }
+    const ids = new Set(v.list.map(x => x.id));
+    v.list = v.list.concat(more.filter(x => !ids.has(x.id)));
+    v.loaded = true;
+  } catch (e) { if (!fpFix(e)) toast("❌ ما قدرتش نجيب البونات: " + (e.code || e.message), 6000); }
+  finally { v.busy = false; bvDraw(); }
+}
+function bvMatch(s, q) {
+  if (!q) return true; q = q.toLowerCase();
+  return String(s.code || "").includes(q) || (s.cname || "").toLowerCase().includes(q) || (s.byName || "").toLowerCase().includes(q) || (s.items || []).some(i => (i.name || "").toLowerCase().includes(q));
+}
+function bvList() {
+  const v = BV(), L = v.list.filter(s => bvMatch(s, v.q.trim()));
+  if (!L.length) return v.busy ? `<p class="muted" style="text-align:center;padding:30px">⏳ جاري التحميل...</p>`
+    : `<div class="card" style="text-align:center"><p style="font-size:40px;margin:6px">🧾</p><b>ما كاين حتى بون${v.day ? " في هاد النهار" : ""}</b>${v.q ? `<p class="muted">جرّب كلمة أخرى</p>` : ""}</div>`;
+  const G = []; let cur = null;
+  for (const s of L) { const k = isoDay(new Date(s.ts)); if (!cur || cur.k !== k) G.push(cur = {k, ts: s.ts, L: []}); cur.L.push(s); }
+  return G.map(g => `<div class="bvday"><div class="bvh"><b>📅 ${esc(bvDayName(g.ts))}</b><small>${g.L.length} بون · ${fmtT(g.L.reduce((a, s) => a + (s.total || 0), 0))}</small></div>
+    ${g.L.map(s => `<div class="bvr" onclick="bvOpen('${esc(s.id)}')"><span class="bvt">${bvTime(s.ts)}</span><span class="bvc"><b>بون <bdi>#${esc(s.code || "")}</bdi></b><small>${(s.items || []).length} سلعة${s.cname ? " · " + esc(s.cname) : ""}${s.byName ? " · " + esc(s.byName) : ""}</small></span><span class="bvp ${s.pay === "debt" ? "d" : ""}">${BV_PAY[s.pay] || ""}</span><b class="bvm">${fmtT(s.total || 0)}</b></div>`).join("")}</div>`).join("")
+    + (v.day || v.end ? `<p class="muted" style="text-align:center;font-size:13px">${v.day ? "" : "🏁 هادو كامل البونات"}</p>`
+      : `<button class="btn ghost" ${v.busy ? "disabled" : ""} onclick="bvLoad()">${v.busy ? "⏳ ..." : "⬇️ زيد البونات القدام"}</button>`);
+}
+function bvDraw() { const b = $("#bvlist"); if (b) b.innerHTML = bvList(); const c = $("#bvday"); if (c && c.value !== BV().day) c.value = BV().day; }
+function bvSetDay(d) { BV().day = d || ""; bvLoad(true); }
+function bvShift(n) {
+  const v = BV(), base = v.day ? new Date(v.day + "T12:00:00") : new Date();
+  base.setDate(base.getDate() + n); const d = isoDay(base);
+  if (d > todayISO()) return toast("هادا اليوم");
+  bvSetDay(d);
+}
+function bvOpen(id) { const s = BV().list.find(x => x.id === id); if (!s) return; openSale(id); }
+
+VIEWS.bons = {
+  render() {
+    const v = BV();
+    return `<div class="ptitle"><h1>📚 البونات</h1><small class="muted">كل البونات المسجّلة</small></div>
+      <div class="card bvbar">
+        <div class="search" style="margin:0 0 10px"><input placeholder="🔍 رقم البون، الزبون ولا السلعة..." value="${esc(v.q)}" oninput="BV().q=this.value;bvDraw()"></div>
+        <div class="bvnav"><button class="btn ghost sm" onclick="bvShift(-1)">▶ النهار اللي قبل</button>
+          <input type="date" id="bvday" class="in" value="${v.day}" max="${todayISO()}" onchange="bvSetDay(this.value)">
+          <button class="btn ghost sm" onclick="bvShift(1)">النهار اللي بعد ◀</button></div>
+        <div class="grid2" style="margin-top:8px"><button class="btn sm ${v.day === todayISO() ? "" : "ghost"}" onclick="bvSetDay(todayISO())">اليوم</button><button class="btn sm ${v.day ? "ghost" : ""}" onclick="bvSetDay('')">📚 كل البونات</button></div>
+      </div>
+      <div id="bvlist">${bvList()}</div>`;
+  },
+  after() {
+    const v = BV(); if (!v.loaded && !v.busy) return bvLoad(true);
+    // البونات الجداد تاع اليوم
+    const ids = new Set(v.list.map(x => x.id)), nw = (S.salesToday || []).filter(x => !ids.has(x.id) && (!v.day || isoDay(new Date(x.ts)) === v.day));
+    if (nw.length) { v.list = nw.concat(v.list).sort((a, b) => b.ts - a.ts); bvDraw(); }
+  }
+};
 
 </script>
 </body>
