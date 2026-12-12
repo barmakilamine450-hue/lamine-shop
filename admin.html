@@ -472,6 +472,27 @@ html[data-theme="dark"] .rvbar{background:#3A2616;color:#F2E8DF}
 .vrow .vcol{order:1}.vrow .vname,.vrow .vlab{order:2;flex:1 1 calc(100% - 150px)}.vrow [title="صوّر اللون"]{order:3}.vrow .mini.red{order:4}
 .vrow .vbc{order:5;flex:1 1 calc(100% - 60px)}.vrow [title="سكانّي الباركود"]{order:6}
 
+/* 📏 المقاسات (نفس الباقة) */
+.famstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.famstrip .fs{flex:none;width:74px;text-align:center;cursor:pointer}
+.famstrip .fs .th{width:74px;height:74px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:26px;overflow:hidden;box-shadow:var(--shadow)}
+.famstrip .fs .th img{width:100%;height:100%;object-fit:cover}
+.famstrip .fs.me .th{outline:3px solid var(--brand);outline-offset:2px}
+.famstrip .fs b{display:block;font-size:13px;margin-top:5px;line-height:1.2}.famstrip .fs small{display:block;font-size:11.5px;color:var(--muted)}
+.frow{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:10px;margin-top:10px;box-shadow:var(--shadow)}
+.frow .fimg{width:78px;height:78px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:24px;flex:none;overflow:hidden;cursor:pointer;border:2px dashed var(--line);text-align:center;line-height:1.15}
+.frow .fimg small{display:block;font-size:11px;color:var(--muted)}
+.frow .fimg img{width:100%;height:100%;object-fit:cover}
+.frow .ff{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.frow .ff .in{padding-top:9px;padding-bottom:9px}
+.frow .ff .two{display:flex;gap:6px;align-items:flex-end}.frow .ff .two .in{flex:1;min-width:0}
+.frow .ff label{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.frow .ff label small{font-size:12px;color:var(--muted);font-weight:800}
+.it.famrow .th{position:relative;overflow:visible;background:none;box-shadow:none}
+.famth{position:relative;width:54px;height:54px;flex:none}
+.famth i{position:absolute;width:42px;height:42px;border-radius:12px;background:var(--soft);overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.18);display:grid;place-items:center;font-size:18px;border:2px solid var(--card)}
+.famth i img{width:100%;height:100%;object-fit:cover}
+.famth i:nth-child(1){top:0;right:0;z-index:3}.famth i:nth-child(2){top:6px;right:8px;z-index:2}.famth i:nth-child(3){top:12px;right:14px;z-index:1}
+.list .it.sub{margin-inline-start:26px;border-inline-start:4px solid var(--brand)}
 .nvpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.nvpad button{height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg2,transparent);color:var(--ink);font-size:24px;font-weight:900;font-family:inherit}.nvpad button.on{background:var(--brand,#e07a2e);border-color:var(--brand,#e07a2e);color:#fff}
 
 .bvbar .bvnav{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.bvbar .bvnav .in{text-align:center;font-weight:800}
@@ -499,7 +520,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.3";
+const APP_VERSION = "1.9.4";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1513,8 +1534,22 @@ VIEWS.stock = {
     if (q) list = list.filter(p => (p.name + " " + (p.cat || "") + " " + allBcs(p.id).join(" ") + " " + pVars(p).map(x => x.name).join(" ")).toLowerCase().includes(q));
     const rank = {out: 0, low: 1, ok: 2, na: 3};
     list = [...list].sort((a, b) => rank[stockState(a.id)] - rank[stockState(b.id)] || a.name.localeCompare(b.name, "ar"));
-    $("#slist").innerHTML = list.length ? list.map(p => `<div class="it" onclick="openStock('${p.id}')">${thumb(p)}<div class="t"><b>${esc(p.name)}</b><small>${fmt(p.price)} / ${esc(isKg(p) ? "كغ" : unitN(p))} · ${esc(p.cat || "بلا صنف")}${p.active === false ? " · 🙈 مخفية" : ""}</small></div>
-      <div class="e">${stockPill(p)}${S.inv[p.id] ? `<br><small class="muted">التنبيه: ${fmtQ(p, minOf(p.id))}</small>` : ""}</div></div>`).join("")
+    const row = (p, sub) => `<div class="it ${sub ? "sub" : ""}" onclick="openStock('${p.id}')">${thumb(p)}<div class="t"><b>${esc(p.name)}</b><small>${fmt(p.price)} / ${esc(isKg(p) ? "كغ" : unitN(p))} · ${esc(p.cat || "بلا صنف")}${p.active === false ? " · 🙈 مخفية" : ""}</small></div>
+      <div class="e">${stockPill(p)}${S.inv[p.id] ? `<br><small class="muted">التنبيه: ${fmtQ(p, minOf(p.id))}</small>` : ""}</div></div>`;
+    const fams = {}; list.forEach(p => { if (p.fam) (fams[p.fam] = fams[p.fam] || []).push(p); });
+    const seen = new Set(), H = [];
+    for (const p of list) {
+      const F = p.fam && fams[p.fam].length > 1 ? fams[p.fam].sort(famSort) : null;
+      if (!F) { H.push(row(p)); continue; }
+      if (seen.has(p.fam)) continue; seen.add(p.fam);
+      const open = q || S.ui.famOpen === p.fam, pr = F.map(x => +x.price || 0), lo = Math.min(...pr), hi = Math.max(...pr);
+      const need = F.filter(x => ["low", "out"].includes(stockState(x.id))).length;
+      H.push(`<div class="it famrow" onclick="S.ui.famOpen=S.ui.famOpen==='${p.fam}'?'':'${p.fam}';VIEWS.stock.draw()"><div class="famth">${F.slice(0, 3).map(x => `<i>${x.img ? `<img src="${x.img}" loading="lazy">` : "📦"}</i>`).join("")}</div>
+        <div class="t"><b>${esc(F[0].famName || F[0].name)}</b><small>📏 ${F.length} مقاسات: ${F.map(x => esc(x.famSize || "؟")).join(" · ")}<br>${lo === hi ? fmt(lo) : `${fmt(lo)} ← ${fmt(hi)}`}</small></div>
+        <div class="e">${need ? `<span class="pill p-warn">⚠️ ${need}</span><br>` : ""}<b style="font-size:20px">${open ? "▴" : "▾"}</b></div></div>`);
+      if (open) F.forEach(x => H.push(row(x, true)));
+    }
+    $("#slist").innerHTML = list.length ? H.join("")
       : `<div class="empty"><b>📦</b>${S.products.length ? "ما كاين حتى سلعة هنا" : "مازال ما زدت حتى سلعة"}</div>`;
   }
 };
@@ -1571,7 +1606,7 @@ function editProduct(id, preset={}) {
   if (!isOwner()) return toast("غير مول المحل يقدر يبدّل السلع");
   const p = id ? prod(id) : null, inv = id ? S.inv[id] || {} : {};
   EP = p ? {...p} : {id: uid(), name: "", cat: "", unit: "piece", unitName: "حبة", price: "", img: "", desc: "", active: true, stock: true, ...preset};
-  EP.imgs = EP.img ? [EP.img] : []; EP._extra0 = 0;
+  EP.imgs = EP.img ? [EP.img] : []; EP._extra0 = 0; EP.frows = [];
   { const V = pVars(EP), B = (inv.bcs || []).filter(b => b && b.bc), used = new Set(); EP.vrows = [];
     B.forEach(b => { const x = V.find(z => z.id === b.v); EP.vrows.push({vid: x ? x.id : "", name: x ? x.name : "", hex: x ? x.hex : "", bc: b.bc}); if (x) used.add(x.id); });
     V.forEach(x => { if (!used.has(x.id)) EP.vrows.push({vid: x.id, name: x.name, hex: x.hex, bc: ""}); });
@@ -1597,13 +1632,18 @@ function editProduct(id, preset={}) {
       <button class="btn sm" style="margin-top:10px" onclick="openNumVars()">🔢 زيد لون مع الأرقام تاعو (كيما العقاش)</button>
       <button class="btn ghost sm" style="margin-top:8px" onclick="colorFromPhoto(-1)">📸 صوّر السلعة واللون يتكتب وحدو</button>
       <div class="grid2" style="margin-top:8px"><button class="btn ghost sm" onclick="addVRow(true)">🎨 زيد لون بيدي</button><button class="btn ghost sm" onclick="addVRow(false)">🔢 زيد باركود آخر</button></div></div>
+    <div class="vbox"><div class="vhd"><b>📏 المقاسات / الأرقام · نفس الباقة</b><small class="muted">مثلاً العلب: 8، 12، 18، 24... كل مقاس بالصورة تاعو، الباركود تاعو، سعر البيع وسعر الشراء تاعو. كل مقاس يولّي سلعة وحدو (المخزون والملصق تاعو)، وكامل يبانو مع بعض في نفس الباقة.</small></div>
+      <div class="row2"><div><label class="f">اسم الباقة</label><input class="in" id="e_famname" value="${esc(EP.famName || "")}" placeholder="مثلاً: علب"></div>
+        <div><label class="f">المقاس تاع هادي</label><input class="in" id="e_famsize" value="${esc(EP.famSize || "")}" placeholder="مثلاً: 8"></div></div>
+      <div id="e_famlist"></div><div id="e_famrows"></div>
+      <button class="btn sm" style="margin-top:10px" onclick="addFamRow()">➕ زيد مقاس آخر في هاد الباقة</button></div>
     <label class="f">وصف قصير (يبان للزبائن)</label><textarea class="in" id="e_desc" rows="2">${esc(EP.desc)}</textarea>
     <div class="seg" style="margin-top:12px"><button id="e_stock" class="${EP.stock !== false ? "on" : ""}" onclick="EP.stock=!(EP.stock!==false);EP.autoOut=false;this.classList.toggle('on');this.textContent=EP.stock!==false?'✅ متوفرة':'⛔ نفدت'">${EP.stock !== false ? "✅ متوفرة" : "⛔ نفدت"}</button>
       <button class="${EP.active !== false ? "on" : ""}" onclick="EP.active=!(EP.active!==false);this.classList.toggle('on');this.textContent=EP.active!==false?'👁️ ظاهرة للزبائن':'🙈 مخفية'">${EP.active !== false ? "👁️ ظاهرة للزبائن" : "🙈 مخفية"}</button></div>
     <div class="err" id="e_err"></div>
     <button class="btn" id="e_save" onclick="saveProd(${id ? "true" : "false"})">💾 حفظ</button>
     ${p ? `<div style="height:8px"></div><button class="btn ghost" style="color:var(--bad)" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))">🗑️ حذف السلعة</button>` : ""}`);
-  uSync(); drawImgs(); drawVRows();
+  uSync(); drawImgs(); drawVRows(); drawFam();
   if (p) loadExtraImgs(p.id).then(r => { if (!r || EP.id !== p.id) return; EP._extra0 = r.imgs.length; EP._parts = r.parts; EP.imgs = [...EP.imgs, ...r.imgs]; drawImgs(); }).catch(() => {});
 }
 function uSync() {
@@ -1765,6 +1805,34 @@ async function pickImg(inp) {
     EP.imgs.push(await shrinkImg(url, EP.imgs.length ? 820 : 640, EP.imgs.length ? 0.68 : 0.72)); drawImgs();
   }
 }
+/* 📏 المقاسات: كل مقاس سلعة وحدها، مربوطين بـ fam (نفس الباقة) */
+const famSort = (a, b) => (parseFloat(a.famSize) || 0) - (parseFloat(b.famSize) || 0) || String(a.famSize || a.name).localeCompare(String(b.famSize || b.name), "ar");
+const famOf = p => p && p.fam ? S.products.filter(x => x.fam === p.fam).sort(famSort) : [];
+function drawFam() {
+  const b = $("#e_famlist"); if (!b) return;
+  const sib = EP.fam ? S.products.filter(x => x.fam === EP.fam && x.id !== EP.id) : [];
+  const me = {id: EP.id, img: (EP.imgs || [])[0] || EP.img, famSize: ($("#e_famsize") || {}).value || EP.famSize, name: EP.name, price: EP.price, me: 1};
+  const all = sib.length ? [me, ...sib].sort(famSort) : [];
+  b.innerHTML = all.length ? `<label class="f">📦 الباقة كاملة (${all.length})</label><div class="famstrip">${all.map(x => `<div class="fs ${x.me ? "me" : ""}" ${x.me ? "" : `onclick="if(confirm('تحل «${esc(x.name).replace(/'/g, "")}»؟ التبديلات اللي ما حفظتهاش هنا يروحو.'))editProduct('${x.id}')"`}><div class="th">${x.img ? `<img src="${x.img}">` : "📦"}</div><b>${esc(x.famSize || x.name)}</b><small>${fmt(x.price)}</small></div>`).join("")}</div>` : "";
+  const r = $("#e_famrows"); if (!r) return; const F = EP.frows || [];
+  r.innerHTML = F.map((x, i) => `<div class="frow">
+      <label class="fimg">${x.img ? `<img src="${x.img}">` : `📸<small>الصورة</small>`}<input type="file" accept="image/*" class="hidden" onchange="famImg(${i},this)"></label>
+      <div class="ff"><label><small>📏 المقاس / الرقم</small><input class="in" placeholder="مثلاً 12" value="${esc(x.size)}" oninput="EP.frows[${i}].size=this.value"></label>
+        <label><small>🔢 الباركود</small><div class="two"><input class="in" dir="ltr" inputmode="numeric" placeholder="سكانّي ولا اكتب" value="${esc(x.bc)}" oninput="EP.frows[${i}].bc=this.value.trim()"><button class="mini" onclick="scanBarcode(c=>{EP.frows[${i}].bc=c;drawFam()})">📷</button></div></label>
+        <div class="two"><label><small>💲 سعر البيع</small><input class="in" inputmode="decimal" placeholder="دج" value="${esc(x.price)}" oninput="EP.frows[${i}].price=this.value"></label><label><small>🚚 سعر الشراء</small><input class="in" inputmode="decimal" placeholder="دج" value="${esc(x.cost)}" oninput="EP.frows[${i}].cost=this.value"></label></div>
+        <label><small>📦 الكمية اللي عندك (اختياري)</small><input class="in" inputmode="decimal" value="${esc(x.qty)}" oninput="EP.frows[${i}].qty=this.value"></label></div>
+      <button class="mini red" onclick="EP.frows.splice(${i},1);drawFam()">×</button></div>`).join("");
+}
+function addFamRow() {
+  if (!(($("#e_famname") || {}).value || "").trim()) { const n = ($("#e_name").value || "").trim(); if (n) $("#e_famname").value = n.replace(/\s*[\d٠-٩]+([×x*][\d٠-٩]+)?\s*$/, "").trim() || n; }
+  (EP.frows = EP.frows || []).push({size: "", img: "", bc: "", price: "", cost: "", qty: ""}); drawFam();
+  const L = $$("#e_famrows .frow"); const r = L[L.length - 1]; if (r) { r.scrollIntoView({block: "center", behavior: "smooth"}); }
+}
+async function famImg(i, inp) {
+  const f = (inp.files || [])[0]; inp.value = ""; if (!f || !EP.frows[i]) return;
+  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  EP.frows[i].img = await shrinkImg(url, 640, 0.72); drawFam();
+}
 async function saveProd(isEdit) {
   EP.name = $("#e_name").value.trim(); EP.cat = $("#e_cat").value.trim(); EP.price = num($("#e_price").value);
   EP.unitName = EP.unit === "kg" ? "" : ($("#e_unit").value.trim() || "حبة"); EP.desc = $("#e_desc").value.trim();
@@ -1774,11 +1842,23 @@ async function saveProd(isEdit) {
   if (VB.bcs.some(b => b.bc === bc)) return $("#e_err").textContent = "الباركود الرئيسي مكتوب حتى في الألوان — نحّيه من وحدة";
   if (EP._bcOk !== "all") { const other = [bc, ...VB.bcs.map(b => b.bc)].filter(Boolean).map(c => bcHits(c).find(h => h.pid !== EP.id)).find(Boolean);
     if (other) { $("#e_err").innerHTML = `⚠️ باركود مسجّل حتى لـ «${esc(prod(other.pid).name)}». إذا هوما سلعتين عندهم نفس الباركود:<br><button class="btn ghost sm" style="margin-top:8px" onclick="EP._bcOk='all';saveProd(${isEdit ? "true" : "false"})">✅ إيه، خلّي نفس الباركود · حفظ</button>`; return; } }
+  // 📏 المقاسات الجداد
+  const famName = (($("#e_famname") || {}).value || "").trim(), famSize = (($("#e_famsize") || {}).value || "").trim();
+  const FR = (EP.frows || []).map(r => ({...r, size: (r.size || "").trim(), bc: (r.bc || "").trim()})).filter(r => r.size || r.bc || r.img || String(r.price || "").trim());
+  for (const r of FR) {
+    if (!r.size) return $("#e_err").textContent = "📏 اكتب المقاس / الرقم في كل سطر";
+    if (!(num(r.price) > 0)) return $("#e_err").textContent = `📏 اكتب سعر البيع تاع المقاس «${r.size}»`;
+    if (r.bc && (r.bc === bc || VB.bcs.some(b => b.bc === r.bc) || FR.some(z => z !== r && z.bc === r.bc))) return $("#e_err").textContent = `📏 الباركود تاع «${r.size}» مكرّر هنا`;
+    if (r.bc) { const h = bcHits(r.bc).find(x => x.pid !== EP.id); if (h) return $("#e_err").textContent = `📏 الباركود تاع «${r.size}» مسجّل حتى لـ «${prod(h.pid).name}»`; }
+  }
+  if ((FR.length || famName || famSize) && (FR.length || EP.fam || famName)) {
+    EP.fam = EP.fam || EP.id; EP.famName = famName || EP.famName || EP.name.replace(/\s*[\d٠-٩]+([×x*][\d٠-٩]+)?\s*$/, "").trim() || EP.name; EP.famSize = famSize;
+  }
   EP.variants = VB.variants;
   EP.ts = EP.ts || Date.now();
   EP.img = EP.imgs && EP.imgs[0] ? await shrinkImg(EP.imgs[0], 640, 0.72) : "";
   const extra = (EP.imgs || []).slice(1);
-  const {id, imgs: _i, _bcOk: _b, _extra0: _e, vrows: _v, ...d} = EP, ops = [{t: "set", c: "products", id, d}];
+  const {id, imgs: _i, _bcOk: _b, _extra0: _e, vrows: _v, frows: _f, ...d} = EP, ops = [{t: "set", c: "products", id, d}];
   const minS = $("#e_min").value.trim(), invD = {barcode: bc, bcs: VB.bcs, min: minS === "" ? null : num(minS), updatedAt: Date.now()};
   const costS = $("#e_cost").value.trim(); if (costS !== "") ops.push({t: "set", c: "costs", id, d: {cost: num(costS), ts: Date.now()}, merge: true});
   const qEl = $("#e_qty"), qS = qEl ? qEl.value.trim() : "";
@@ -1793,14 +1873,30 @@ async function saveProd(isEdit) {
   } else ops.push({t: "set", c: "inv", id, d: S.inv[id] ? invD : invD.barcode || invD.min != null ? {...invD} : invD, merge: true});
   // إذا ما كتبش الكمية وما كانش متبعة: ما نديروش inv بكمية (يبقى «ما هيش متبعة»)
   if (qS === "" && !S.inv[id] && !invD.barcode && !VB.bcs.length && invD.min == null) ops.splice(ops.findIndex(o => o.c === "inv"), 1);
+  // كل مقاس جديد: سلعة وحدها في نفس الباقة
+  for (const r of FR) {
+    const nid = uid(), nd = {name: `${EP.famName} ${r.size}`.trim(), cat: EP.cat, unit: EP.unit, unitName: EP.unitName, price: num(r.price), img: r.img ? await shrinkImg(r.img, 640, 0.72) : "",
+      desc: EP.desc, active: EP.active, stock: true, variants: [], fam: EP.fam, famName: EP.famName, famSize: r.size, ts: Date.now()};
+    ops.push({t: "set", c: "products", id: nid, d: nd});
+    if (String(r.cost || "").trim() !== "") ops.push({t: "set", c: "costs", id: nid, d: {cost: num(r.cost), ts: Date.now()}, merge: true});
+    if (!prod(nid)) S.products.push({id: nid, ...nd});
+    if (String(r.qty || "").trim() !== "") {
+      ops.push({t: "set", c: "inv", id: nid, d: {barcode: r.bc, bcs: [], min: null, updatedAt: Date.now()}, merge: true});
+      const so = stockOps([{pid: nid, delta: num(r.qty), create: true}], "count", "بداية");
+      ops.push(...so.ops.filter(o => o.c !== "products"));
+      if (num(r.qty) <= 0) nd.stock = false;
+    } else if (r.bc) ops.push({t: "set", c: "inv", id: nid, d: {barcode: r.bc, bcs: [], min: null, updatedAt: Date.now()}, merge: true});
+  }
   const expEl = $("#e_exp"), exp = expEl ? expEl.value : "";
   if (/^\d{4}-\d\d-\d\d$/.test(exp)) ops.push({t: "set", c: "batches", id: uid(), d: {pid: id, name: EP.name, barcode: bc, exp, qty: qS, alerts: [30, 7, 1], note: "", done: false, created: Date.now(), ts: Date.now(), by: S.me.name}});
-  try { await commitFast(ops, "product"); closeModal(); toast(exp ? "✅ تحفظت السلعة + تاريخ الانتهاء" : "✅ تحفظت السلعة");
+  try { await commitFast(ops, "product"); closeModal(); toast(FR.length ? `✅ تحفظت السلعة + ${FR.length} مقاس في باقة «${EP.famName}»` : exp ? "✅ تحفظت السلعة + تاريخ الانتهاء" : "✅ تحفظت السلعة");
     if (extra.length || EP._extra0) saveExtraImgs(id, extra, EP._parts || 1).then(() => extra.length && toast(`🖼️ تحفظو ${extra.length + 1} صور`, 1800)).catch(e => toast("⚠️ الصور الزايدة ما تحفظوش: لازم تنشر قواعد Firebase الجداد", 6000));
     if (!isEdit) { if (bc) { S.inv[id] = Object.assign(S.inv[id] || {}, {barcode: bc}); } setTimeout(() => ask(`✅ تحفظت «${esc(EP.name)}». تطبع الملصق تاعها؟`, () => openLabel(id), "🏷️ إيه، اطبع", false), 400); } }
   catch (e) {
     const code = (e && (e.code || "")) + "", msg = (e && e.message || "") + "";
-    console.error("saveProd", e); if (fpFix(e)) return;
+    console.error("saveProd", e);
+    { const ids = new Set(ops.filter(o => o.c === "products" && o.id !== EP.id).map(o => o.id)); if (ids.size) S.products = S.products.filter(x => !ids.has(x.id)); }
+    if (fpFix(e)) return;
     // الصورة كبيرة بزاف: نصغّروها ونعاودو مرة وحدة
     if (/invalid-argument|exceed|too large|bytes|size/i.test(code + " " + msg) && !EP._small && EP.imgs && EP.imgs[0]) { EP._small = 1; EP.imgs[0] = await shrinkImg(EP.imgs[0], 420, 0.6); $("#e_save").disabled = false; return saveProd(isEdit); }
     $("#e_err").innerHTML = code === "permission-denied" ? "❌ ما تحفظتش: هاد الحساب ما عندوش صلاحية المدير. اخرج وادخل بحساب المدير (نفس اللي في الميكرو)."
