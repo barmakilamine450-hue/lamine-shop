@@ -499,7 +499,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.2";
+const APP_VERSION = "1.9.3";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -3007,7 +3007,13 @@ function newShopBarcode() {
   d = d.slice(0, 12); let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (i % 2 ? 3 : 1);
   return d + ((10 - s % 10) % 10);
 }
-const LBL_SIZES = [["auto", "حسب الطابعة"], ["40x20", "40×20"], ["40x30", "40×30"], ["50x25", "50×25"], ["50x30", "50×30"], ["60x40", "60×40"]];
+const LBL_SIZES = [["auto", "حسب الطابعة"], ["25x15", "25×15"], ["30x15", "30×15"], ["30x20", "30×20"], ["35x25", "35×25"], ["40x20", "40×20"], ["40x25", "40×25"], ["40x30", "40×30"], ["50x25", "50×25"], ["50x30", "50×30"], ["60x40", "60×40"]];
+// قياس آخر يكتبو المستعمل: "عرضxطول" بالمليمتر
+function lblCustom() {
+  const w = Math.round(num(($("#lb_w") || {}).value)), h = Math.round(num(($("#lb_h") || {}).value));
+  if (w < 15 || w > 110 || h < 10 || h > 110) return toast("⚠️ العرض بين 15 و110 مم، والطول بين 10 و110 مم", 3500);
+  S.ui.lblCus = false; setLbl({size: w + "x" + h});
+}
 const lblCfg = () => Object.assign({size: "auto", mode: "full"}, ls("lp_lbl") || {});
 function labelItem(pid, v) {
   const p = prod(pid), inv = S.inv[pid] || {}, vn = varName(p, v), vb = v && (inv.bcs || []).find(b => b.v === v);
@@ -3046,7 +3052,8 @@ function openLabel(pid) {
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="in" id="lb_n" inputmode="numeric" value="${S.ui.lblN}" style="width:110px;text-align:center;font-size:22px;font-weight:900">
       ${[1, 5, 10].map(n => `<button class="chip" onclick="$('#lb_n').value=${n}">${n}</button>`).join("")}${q > 0 && !isKg(p) ? `<button class="chip" onclick="$('#lb_n').value=${Math.min(200, Math.round(q))}">كيما المخزون (${Math.round(q)})</button>` : ""}</div>
     <label class="f">قياس الملصق (مم)</label>
-    <div class="chips" style="flex-wrap:wrap">${LBL_SIZES.map(([k, l]) => `<button class="chip ${c.size === k ? "on" : ""}" onclick="setLbl({size:'${k}'})">${l}</button>`).join("")}</div>
+    <div class="chips" style="flex-wrap:wrap">${LBL_SIZES.map(([k, l]) => `<button class="chip ${c.size === k ? "on" : ""}" onclick="S.ui.lblCus=false;setLbl({size:'${k}'})">${l}</button>`).join("")}${c.size !== "auto" && !LBL_SIZES.some(([k]) => k === c.size) ? `<button class="chip on" onclick="S.ui.lblCus=true;setLbl({})">${c.size.replace("x", "×")}</button>` : ""}<button class="chip ${S.ui.lblCus ? "on" : ""}" onclick="S.ui.lblCus=!S.ui.lblCus;setLbl({})">✏️ قياس آخر</button></div>
+    ${S.ui.lblCus ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;direction:rtl"><span>العرض</span><input class="in" id="lb_w" inputmode="numeric" placeholder="40" value="${w}" style="width:84px;text-align:center;font-weight:900"><span>×</span><span>الطول</span><input class="in" id="lb_h" inputmode="numeric" placeholder="20" value="${h}" style="width:84px;text-align:center;font-weight:900"><span>مم</span><button class="chip on" onclick="lblCustom()">✅ تمام</button></div><div class="muted" style="font-size:12.5px;margin-top:6px">قيس الملصق بالمسطرة: العرض من اليمين لليسار، والطول من الفوق للتحت (بلا الفراغ اللي بين الملصقات).</div>` : ""}
     <div style="height:14px"></div><div id="lbst"></div><button class="btn dark" onclick="printLabels(lblItems('${pid}',num($('#lb_n').value)||1))">🖨️ ${IS_WIN ? "اطبع في طابعة الملصقات" : "اطبع في طابعة المحل"}</button>`);
   lblStatus();
 }
