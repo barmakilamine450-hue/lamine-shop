@@ -535,7 +535,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.5";
+const APP_VERSION = "1.9.6";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1636,7 +1636,7 @@ function editProduct(id, preset={}) {
     <div class="row2"><div><label class="f" id="e_plab">سعر البيع (دج)</label><input class="in" id="e_price" inputmode="decimal" value="${esc(EP.price)}"></div>
       <div id="e_unitbox"><label class="f">الوحدة</label><input class="in" id="e_unit" value="${esc(EP.unitName || "حبة")}" placeholder="حبة، علبة، كيس..."></div></div>
     <div class="row2"><div><label class="f" id="e_clab">سعر الشراء (دج)</label><input class="in" id="e_cost" inputmode="decimal" value="${id ? costOf(id) || "" : ""}" placeholder="للربح"></div>
-      <div><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button></div></div></div>
+      <div style="grid-column:1/-1"><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button><button class="mini" title="باركود جديد" onclick="$('#e_bc').value=likeBarcode(kBcs());toast('✨ باركود جديد: '+$('#e_bc').value,2200)">✨</button></div></div></div>
     <div class="row2">${!id || inv.qty == null ? `<div><label class="f">الكمية اللي عندك دروك</label><input class="in" id="e_qty" inputmode="decimal" placeholder="اختياري"></div>` : `<div></div>`}
       <div><label class="f">⚠️ نعلمك كي تهبط لـ</label><input class="in" id="e_min" inputmode="decimal" value="${inv.min != null ? inv.min : ""}" placeholder="${+S.pro.defMin || 0}"></div></div>
     <label class="f">📅 ${id ? "زيد تاريخ انتهاء (سلعة جديدة وصلت)" : "تاريخ الانتهاء"} <small class="muted">(اختياري · يروح لـ ⏳ الصلاحية وصلاحيتي)</small></label>
@@ -1829,7 +1829,7 @@ function drawKRows() {
   b.innerHTML = me + R.map((r, i) => `<div class="krow">
       <div class="kth" onclick="EP._pick=EP._pick===${i}?-1:${i};drawKRows()">${th(r.img, "📸")}</div>
       <div class="kf"><div class="k2"><input class="in" placeholder="الاسم (لون، مقاس...)" value="${esc(r.name || "")}" oninput="EP.rows[${i}].name=this.value"><button class="mini red" onclick="kDel(${i})">×</button></div>
-        <div class="k2"><input class="in" dir="ltr" inputmode="numeric" placeholder="الباركود" value="${esc(r.bc || "")}" oninput="EP.rows[${i}].bc=this.value.trim()"><button class="mini" onclick="scanBarcode(c=>{EP.rows[${i}].bc=c;drawKRows()})">📷</button></div>
+        <div class="k2"><input class="in" dir="ltr" inputmode="numeric" placeholder="الباركود" value="${esc(r.bc || "")}" oninput="EP.rows[${i}].bc=this.value.trim()"><button class="mini" onclick="scanBarcode(c=>{EP.rows[${i}].bc=c;drawKRows()})">📷</button><button class="mini" title="باركود جديد" onclick="EP.rows[${i}].bc=likeBarcode(kBcs());drawKRows()">✨</button></div>
         <div class="k2"><span class="kl">🚚</span><input class="in" inputmode="decimal" placeholder="الشراء" value="${esc(r.cost)}" oninput="EP.rows[${i}].cost=this.value"><span class="kl">💲</span><input class="in" inputmode="decimal" placeholder="البيع" value="${esc(r.price)}" oninput="EP.rows[${i}].price=this.value"></div></div>
       ${EP._pick === i ? `<div class="kpick">${G.map((src, k) => `<img src="${src}" onclick="kImg(${i},${k})">`).join("")}<label>🖼️<input type="file" accept="image/*" class="hidden" onchange="kFile(${i},this)"></label><label>📸<input type="file" accept="image/*" capture="environment" class="hidden" onchange="kFile(${i},this)"></label>${r.img ? `<label onclick="kImg(${i},-1)">🚫</label>` : ""}</div>` : ""}
     </div>`).join("");
@@ -3164,6 +3164,31 @@ function c128svg(t) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 10} 100" preserveAspectRatio="none" width="100%" height="100%" shape-rendering="crispEdges">${r}</svg>`;
 }
 // باركود داخلي للمحل (EAN-13 يبدا بـ 200)
+/* ✨ باركود جديد يشبه الباركودات اللي عندك (نفس الطول ونفس البداية، والرقم الموالي) · ما يتكررش */
+function gsCheck(b) { let s = 0; const n = b.length; for (let i = 0; i < n; i++) s += +b[n - 1 - i] * (i % 2 ? 1 : 3); return (10 - s % 10) % 10; }
+function likeBarcode(extra = []) {
+  const used = new Set(extra.filter(Boolean));
+  Object.values(S.inv || {}).forEach(v => { if (!v) return; if (v.barcode) used.add(String(v.barcode)); (v.bcs || []).forEach(b => b && b.bc && used.add(String(b.bc))); });
+  const all = [...used].filter(c => /^\d{6,14}$/.test(c));
+  if (all.length < 2) { let c; do c = newShopBarcode(); while (used.has(c)); return c; }
+  const lc = {}; all.forEach(c => lc[c.length] = (lc[c.length] || 0) + 1);
+  const L = +Object.keys(lc).sort((a, b) => lc[b] - lc[a])[0];
+  let G = all.filter(c => c.length === L), pre = "";
+  // البداية اللي تتكرر أكثر (نطوّلوها ما دام نص المجموعة على الأقل تبدا بيها)
+  while (pre.length < L - 3) {
+    const cnt = {}; G.forEach(c => { const k = c.slice(0, pre.length + 1); cnt[k] = (cnt[k] || 0) + 1; });
+    const [k, n] = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if (n < 2 || n < G.length * 0.5) break; pre = k; G = G.filter(c => c.startsWith(k));
+  }
+  const ck = [8, 12, 13, 14].includes(L) ? 1 : 0, body = L - ck - pre.length; let mx = 0n;
+  G.forEach(c => { const v = BigInt(c.slice(pre.length, L - ck) || "0"); if (v > mx) mx = v; });
+  for (let t = 1n; t < 5000n; t++) {
+    const mid = String((mx + t) % (10n ** BigInt(body))).padStart(body, "0"), b = pre + mid, c = ck ? b + gsCheck(b) : b;
+    if (!used.has(c)) return c;
+  }
+  let c; do c = newShopBarcode(); while (used.has(c)); return c;
+}
+function kBcs() { return [($("#e_bc") || {}).value, ...((EP && EP.rows) || []).map(r => r.bc)]; }
 function newShopBarcode() {
   let d = "200" + String(Date.now()).slice(-7) + String(Math.floor(Math.random() * 100)).padStart(2, "0");
   d = d.slice(0, 12); let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (i % 2 ? 3 : 1);
@@ -3221,7 +3246,7 @@ function openLabel(pid) {
 }
 function setLbl(o) { S.ui.lblN = num(($("#lb_n") || {}).value) || S.ui.lblN; ls("lp_lbl", Object.assign(lblCfg(), o)); openLabel(S.ui.lblPid); }
 async function genBarcode(pid) {
-  const bc = newShopBarcode();
+  const bc = likeBarcode();
   try { await commitFast([{t: "set", c: "inv", id: pid, d: {barcode: bc, updatedAt: Date.now()}, merge: true}], "barcode"); } catch (e) { return toast("❌ " + (e.code || e.message)); }
   S.inv[pid] = Object.assign(S.inv[pid] || {}, {barcode: bc}); toast("🔢 تزاد الباركود: " + bc); openLabel(pid);
 }
