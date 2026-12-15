@@ -1,5 +1,5 @@
 // Lamine Pro — يتحدّث وحدو كي تكون الأنترنت، ويخدم من الذاكرة كي ما تكونش
-const C = "lamine-pro-v7";
+const C = "lamine-pro-v6";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["admin.html", "admin.webmanifest", "pro-192.png"].map(u => new Request(u, {cache: "no-cache"})))).catch(() => {})); });
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)));

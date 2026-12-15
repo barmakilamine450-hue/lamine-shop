@@ -472,21 +472,6 @@ html[data-theme="dark"] .rvbar{background:#3A2616;color:#F2E8DF}
 .vrow .vcol{order:1}.vrow .vname,.vrow .vlab{order:2;flex:1 1 calc(100% - 150px)}.vrow [title="صوّر اللون"]{order:3}.vrow .mini.red{order:4}
 .vrow .vbc{order:5;flex:1 1 calc(100% - 60px)}.vrow [title="سكانّي الباركود"]{order:6}
 
-/* 🎨 الأنواع (مدمجين) */
-.kbox .vhd small{margin-bottom:2px}
-.krow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;background:var(--card);border-radius:14px;padding:8px;margin-top:8px}
-.krow.me{align-items:center;opacity:.92}
-.krow .kth{width:64px;height:64px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:22px;flex:none;overflow:hidden;cursor:pointer;border:2px dashed var(--line)}
-.krow.me .kth{border-style:solid;cursor:default}
-.krow .kth img{width:100%;height:100%;object-fit:cover}
-.krow .kf{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.krow .kf small{font-size:11.5px}
-.krow .k2{display:flex;gap:5px;align-items:center}.krow .k2 .in{flex:1;min-width:0}
-.krow .in{padding:7px 10px;font-size:15px;min-height:0}
-.krow .mini{flex:none}.krow .kl{font-size:15px;flex:none}
-.krow .kpick{width:100%;display:flex;gap:6px;overflow-x:auto;padding-top:2px}
-.krow .kpick img,.krow .kpick label{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;cursor:pointer}
-.krow .kpick label{display:grid;place-items:center;background:var(--soft);font-size:22px;border:2px dashed var(--line)}
 /* 📏 المقاسات (نفس الباقة) */
 .famstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
 .famstrip .fs{flex:none;width:74px;text-align:center;cursor:pointer}
@@ -535,7 +520,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.6";
+const APP_VERSION = "1.9.5";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1535,7 +1520,7 @@ VIEWS.stock = {
     const c = k => S.products.filter(p => k === "need" ? ["low", "out"].includes(stockState(p.id)) : stockState(p.id) === k).length;
     const F = [["all", "الكل", S.products.length], ["need", "⚠️ ناقصة", c("need")], ["out", "⛔ نفدت", c("out")], ["low", "قليلة", c("low")], ["ok", "✅ كاينة", c("ok")], ["na", "ما هيش متبعة", c("na")]];
     const val = isOwner() ? Object.entries(S.inv).reduce((a, [pid, i]) => a + Math.max(0, +i.qty || 0) * costOf(pid), 0) : 0;
-    return `<div class="ptitle"><h1>📦 المنتجات</h1>${isOwner() ? `<button class="btn sm" onclick="editProduct()">➕ سلعة جديدة</button>` : ""}</div>
+    return `<div class="ptitle"><h1>📦 المنتجات</h1>${isOwner() || S.role === "worker" ? `<button class="btn sm" onclick="editProduct()">➕ سلعة جديدة</button>` : ""}</div>
       ${isOwner() ? `<div class="kpis"><div class="kpi dark"><small>عدد السلع</small><b><bdi>${S.products.length}</bdi></b></div><div class="kpi"><small>قيمة المخزون (شراء)</small><b>${fmt(val)}</b></div></div>` : ""}
       <div class="search"><span>🔍</span><input id="sq" placeholder="ابحث بالاسم ولا الباركود..." value="${esc(S.ui.sq || "")}" oninput="S.ui.sq=this.value;VIEWS.stock.draw()"><button onclick="scanBarcode(c=>pickByBarcode(c,openStock))">📷</button></div>
       <div class="chips">${F.map(([k, l, n]) => `<button class="chip ${S.ui.sf === k ? "on" : ""}" onclick="S.ui.sf='${k}';renderPage()">${l}<span class="n">${n}</span></button>`).join("")}</div>
@@ -1574,7 +1559,7 @@ async function openStock(pid) {
   S.ui.adj = q == null || q <= 0 ? "set" : "in";
   modal(`<h2><span style="display:flex;gap:10px;align-items:center">${thumb(p)}<span>${esc(p.name)}<br><small class="muted">${fmt(p.price)} / ${esc(isKg(p) ? "كغ" : unitN(p))}</small></span></span><button class="x" onclick="closeModal()">×</button></h2>
     ${pVars(p).length ? `<div class="vchips">${pVars(p).map(x => { const b = ((inv || {}).bcs || []).find(z => z.v === x.id); return `<span>${sw(x.hex)}${esc(x.name)}${b ? ` <small dir="ltr">${esc(b.bc)}</small>` : ""}</span>`; }).join("")}</div>` : ""}
-    <div class="pacts">${own ? `<button onclick="quickPrice('${pid}')"><i>💲</i>السعر</button>` : ""}<button onclick="document.getElementById('aq').focus()"><i>🔢</i>الكمية</button><button onclick="openLabel('${pid}')"><i>🏷️</i>ملصق السعر</button>${own ? `<button onclick="editProduct('${pid}')"><i>✏️</i>تعديل</button><button class="del" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))"><i>🗑️</i>حذف</button>` : ""}</div>
+    <div class="pacts">${own ? `<button onclick="quickPrice('${pid}')"><i>💲</i>السعر</button>` : ""}<button onclick="document.getElementById('aq').focus()"><i>🔢</i>الكمية</button><button onclick="openLabel('${pid}')"><i>🏷️</i>ملصق السعر</button><button onclick="editProduct('${pid}')"><i>✏️</i>تعديل</button>${isOwner() ? `<button class="del" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))"><i>🗑️</i>حذف</button>` : ""}</div>
     <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi ${q == null ? "" : stockState(pid) === "out" ? "" : "dark"}"><small>الكمية في المحل</small><b>${q == null ? "ما هيش متبعة" : fmtQ(p, q)}</b></div>
       <div class="kpi"><small>نعلمك كي تهبط لـ</small><b>${fmtQ(p, minOf(pid))}</b></div></div>
     ${q != null && q <= 0 ? `<div class="note warn">⛔ الكمية دروك <b><bdi>${fmtQT(p, q)}</bdi></b>${q < 0 ? " (تحت الصفر، من بيعات قبل)" : ""}. اختار <b>🟰 جرد</b> واكتب العدد الحقيقي اللي عندك.</div>` : ""}
@@ -1618,7 +1603,7 @@ async function saveStockMeta(pid) {
 /* ===== تعديل / زيادة سلعة (مول المحل) ===== */
 let EP = {};
 function editProduct(id, preset={}) {
-  if (!isOwner()) return toast("غير مول المحل يقدر يبدّل السلع");
+  if (!(isOwner() || S.role === "worker")) return toast("ما عندكش صلاحية تبدّل السلع");
   const p = id ? prod(id) : null, inv = id ? S.inv[id] || {} : {};
   EP = p ? {...p} : {id: uid(), name: "", cat: "", unit: "piece", unitName: "حبة", price: "", img: "", desc: "", active: true, stock: true, ...preset};
   EP.imgs = EP.img ? [EP.img] : []; EP._extra0 = 0; EP.frows = [];
@@ -1636,22 +1621,29 @@ function editProduct(id, preset={}) {
     <div class="row2"><div><label class="f" id="e_plab">سعر البيع (دج)</label><input class="in" id="e_price" inputmode="decimal" value="${esc(EP.price)}"></div>
       <div id="e_unitbox"><label class="f">الوحدة</label><input class="in" id="e_unit" value="${esc(EP.unitName || "حبة")}" placeholder="حبة، علبة، كيس..."></div></div>
     <div class="row2"><div><label class="f" id="e_clab">سعر الشراء (دج)</label><input class="in" id="e_cost" inputmode="decimal" value="${id ? costOf(id) || "" : ""}" placeholder="للربح"></div>
-      <div style="grid-column:1/-1"><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button><button class="mini" title="باركود جديد" onclick="$('#e_bc').value=likeBarcode(kBcs());toast('✨ باركود جديد: '+$('#e_bc').value,2200)">✨</button></div></div></div>
+      <div><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button></div></div></div>
     <div class="row2">${!id || inv.qty == null ? `<div><label class="f">الكمية اللي عندك دروك</label><input class="in" id="e_qty" inputmode="decimal" placeholder="اختياري"></div>` : `<div></div>`}
       <div><label class="f">⚠️ نعلمك كي تهبط لـ</label><input class="in" id="e_min" inputmode="decimal" value="${inv.min != null ? inv.min : ""}" placeholder="${+S.pro.defMin || 0}"></div></div>
     <label class="f">📅 ${id ? "زيد تاريخ انتهاء (سلعة جديدة وصلت)" : "تاريخ الانتهاء"} <small class="muted">(اختياري · يروح لـ ⏳ الصلاحية وصلاحيتي)</small></label>
     <div style="display:flex;gap:6px;align-items:center"><input class="in" type="date" id="e_exp" style="flex:1"><label class="btn ghost sm" style="width:auto;white-space:nowrap;cursor:pointer">📷 صوّر التاريخ<input type="file" accept="image/*" capture="environment" class="hidden" onchange="ocrExp(this)"></label></div>
     <div id="e_expc" class="chips" style="margin-top:6px;flex-wrap:wrap"></div>
-    <div class="vbox kbox"><div class="vhd"><b>🎨 الأنواع · الألوان · المقاسات</b><small class="muted">كل نوع: صورتو، اسمو، الباركود والسعر. سعر البيع فارغ = نفس سعر السلعة.</small></div>
-      <div id="e_rows"></div>
-      <button class="btn sm" style="margin-top:10px" onclick="addKRow()">➕ زيد نوع</button></div>
+    <div class="vbox"><div class="vhd"><b>🎨 الألوان / الأنواع · باركودات أخرى</b><small class="muted">مثلاً عجينة سكر: كل لون باسمو وبالباركود تاعو. كي تسكانّي الباركود يطلع اللون ديريكت.</small></div>
+      <div id="e_vars"></div>
+      <button class="btn sm" style="margin-top:10px" onclick="openNumVars()">🔢 زيد لون مع الأرقام تاعو (كيما العقاش)</button>
+      <button class="btn ghost sm" style="margin-top:8px" onclick="colorFromPhoto(-1)">📸 صوّر السلعة واللون يتكتب وحدو</button>
+      <div class="grid2" style="margin-top:8px"><button class="btn ghost sm" onclick="addVRow(true)">🎨 زيد لون بيدي</button><button class="btn ghost sm" onclick="addVRow(false)">🔢 زيد باركود آخر</button></div></div>
+    <div class="vbox"><div class="vhd"><b>📏 المقاسات / الأرقام · نفس الباقة</b><small class="muted">مثلاً العلب: 8، 12، 18، 24... كل مقاس بالصورة تاعو، الباركود تاعو، سعر البيع وسعر الشراء تاعو. كل مقاس يولّي سلعة وحدو (المخزون والملصق تاعو)، وكامل يبانو مع بعض في نفس الباقة.</small></div>
+      <div class="row2"><div><label class="f">اسم الباقة</label><input class="in" id="e_famname" value="${esc(EP.famName || "")}" placeholder="مثلاً: علب"></div>
+        <div><label class="f">المقاس تاع هادي</label><input class="in" id="e_famsize" value="${esc(EP.famSize || "")}" placeholder="مثلاً: 8"></div></div>
+      <div id="e_famlist"></div><div id="e_famrows"></div>
+      <button class="btn sm" style="margin-top:10px" onclick="addFamRow()">➕ زيد مقاس آخر في هاد الباقة</button></div>
     <label class="f">وصف قصير (يبان للزبائن)</label><textarea class="in" id="e_desc" rows="2">${esc(EP.desc)}</textarea>
     <div class="seg" style="margin-top:12px"><button id="e_stock" class="${EP.stock !== false ? "on" : ""}" onclick="EP.stock=!(EP.stock!==false);EP.autoOut=false;this.classList.toggle('on');this.textContent=EP.stock!==false?'✅ متوفرة':'⛔ نفدت'">${EP.stock !== false ? "✅ متوفرة" : "⛔ نفدت"}</button>
       <button class="${EP.active !== false ? "on" : ""}" onclick="EP.active=!(EP.active!==false);this.classList.toggle('on');this.textContent=EP.active!==false?'👁️ ظاهرة للزبائن':'🙈 مخفية'">${EP.active !== false ? "👁️ ظاهرة للزبائن" : "🙈 مخفية"}</button></div>
     <div class="err" id="e_err"></div>
     <button class="btn" id="e_save" onclick="saveProd(${id ? "true" : "false"})">💾 حفظ</button>
     ${p ? `<div style="height:8px"></div><button class="btn ghost" style="color:var(--bad)" onclick="ask('تحذف «${esc(p.name).replace(/'/g, "")}» نهائياً؟',()=>delProduct('${p.id}'))">🗑️ حذف السلعة</button>` : ""}`);
-  uSync(); drawImgs(); initKRows(); drawKRows();
+  uSync(); drawImgs(); drawVRows(); drawFam();
   if (p) loadExtraImgs(p.id).then(r => { if (!r || EP.id !== p.id) return; EP._extra0 = r.imgs.length; EP._parts = r.parts; EP.imgs = [...EP.imgs, ...r.imgs]; drawImgs(); }).catch(() => {});
 }
 function uSync() {
@@ -1673,7 +1665,7 @@ function drawVRows() {
 function addVRow(isVar) { (EP.vrows = EP.vrows || []).push({vid: "", name: "", hex: isVar ? VHEX[EP.vrows.filter(r => r.name || r.isVar).length % VHEX.length] : "", bc: "", isVar}); drawVRows(); const L = $$("#e_vars .vrow"); const r = L[L.length - 1]; r && (r.querySelector(isVar ? ".vname" : ".vbc") || {}).focus && r.querySelector(isVar ? ".vname" : ".vbc").focus(); }
 function collectVars() {
   const R = (EP.vrows || []).map(r => ({...r, name: (r.name || "").trim(), bc: (r.bc || "").trim()})), variants = [], bcs = [];
-  for (const r of R) { if (!r.name) continue; let x = variants.find(z => z.name === r.name); if (!x) { x = {id: r.vid || "v" + Math.random().toString(36).slice(2, 9), name: r.name, hex: r.hex || ""}; if (r.img) x.img = r.img; variants.push(x); } r.vid = x.id; }
+  for (const r of R) { if (!r.name) continue; let x = variants.find(z => z.name === r.name); if (!x) { x = {id: r.vid || "v" + Math.random().toString(36).slice(2, 9), name: r.name, hex: r.hex || ""}; variants.push(x); } r.vid = x.id; }
   for (const r of R) if (r.bc && !bcs.some(b => b.bc === r.bc)) bcs.push({bc: r.bc, v: r.name ? r.vid : ""});
   return {variants, bcs};
 }
@@ -1800,7 +1792,7 @@ async function saveExtraImgs(id, extra, oldParts) {
   for (let k = 0; k < chunks.length; k++) await DB.set("pimgs", k ? id + "_" + k : id, k ? {imgs: chunks[k], ts: Date.now()} : {imgs: chunks[k], parts: chunks.length, ts: Date.now()});
   for (let k = chunks.length; k < oldParts; k++) await DB.remove("pimgs", id + "_" + k).catch(() => {});
 }
-function delImg(i) { EP.imgs.splice(i, 1); drawImgs(); drawKRows(); }
+function delImg(i) { EP.imgs.splice(i, 1); drawImgs(); }
 function mainImg(i) { const [x] = EP.imgs.splice(i, 1); EP.imgs.unshift(x); drawImgs(); toast("⭐ ولّات الصورة الرئيسية", 1500); }
 function shrinkImg(src, M, q) {
   return new Promise(res => { const im = new Image(); im.onload = () => { const s = Math.min(1, M / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; im.onerror = () => res(src); im.src = src; });
@@ -1810,47 +1802,8 @@ async function pickImg(inp) {
   for (const f of fs) {
     if ((EP.imgs || []).length >= IMG_MAX) { toast(`أكثر حاجة ${IMG_MAX} صور`); break; }
     const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-    EP.imgs.push(await shrinkImg(url, EP.imgs.length ? 820 : 640, EP.imgs.length ? 0.68 : 0.72)); drawImgs(); drawKRows();
+    EP.imgs.push(await shrinkImg(url, EP.imgs.length ? 820 : 640, EP.imgs.length ? 0.68 : 0.72)); drawImgs();
   }
-}
-/* 🎨 الأنواع (لون، مقاس، رقم...): كل سطر = صورة + اسم + باركود + سعر الشراء + سعر البيع
-   سعر البيع فارغ ← نوع في نفس السلعة (نفس السعر والمخزون) · فيه سعر ← سلعة وحدها في نفس الباقة (fam) */
-function initKRows() {
-  const R = [];
-  famOf(EP).filter(x => x.id !== EP.id).forEach(x => R.push({sid: x.id, name: x.famSize || x.name, img: x.img || "", bc: (S.inv[x.id] || {}).barcode || "", price: x.price || "", cost: costOf(x.id) || "", _img0: x.img || ""}));
-  const V = pVars(EP);
-  (EP.vrows || []).forEach(r => { const v = V.find(z => z.id === r.vid) || {}; R.push({vid: r.vid, name: r.name, hex: r.hex, bc: r.bc, img: v.img || "", price: "", cost: ""}); });
-  EP.rows = R; EP._unlink = []; EP._pick = -1;
-}
-function drawKRows() {
-  const b = $("#e_rows"); if (!b) return; const R = EP.rows || [], G = EP.imgs || [];
-  const th = (src, ph) => src ? `<img src="${src}">` : ph;
-  const me = R.length || EP.fam ? `<div class="krow me"><div class="kth">${th(G[0], "📦")}</div><div class="kf"><input class="in" id="e_famsize" placeholder="النوع تاع هادي (مثلاً 8)" value="${esc(EP.famSize || "")}" oninput="EP.famSize=this.value"><small class="muted">هادي · السعر والباركود اللي فوق</small></div></div>` : "";
-  b.innerHTML = me + R.map((r, i) => `<div class="krow">
-      <div class="kth" onclick="EP._pick=EP._pick===${i}?-1:${i};drawKRows()">${th(r.img, "📸")}</div>
-      <div class="kf"><div class="k2"><input class="in" placeholder="الاسم (لون، مقاس...)" value="${esc(r.name || "")}" oninput="EP.rows[${i}].name=this.value"><button class="mini red" onclick="kDel(${i})">×</button></div>
-        <div class="k2"><input class="in" dir="ltr" inputmode="numeric" placeholder="الباركود" value="${esc(r.bc || "")}" oninput="EP.rows[${i}].bc=this.value.trim()"><button class="mini" onclick="scanBarcode(c=>{EP.rows[${i}].bc=c;drawKRows()})">📷</button><button class="mini" title="باركود جديد" onclick="EP.rows[${i}].bc=likeBarcode(kBcs());drawKRows()">✨</button></div>
-        <div class="k2"><span class="kl">🚚</span><input class="in" inputmode="decimal" placeholder="الشراء" value="${esc(r.cost)}" oninput="EP.rows[${i}].cost=this.value"><span class="kl">💲</span><input class="in" inputmode="decimal" placeholder="البيع" value="${esc(r.price)}" oninput="EP.rows[${i}].price=this.value"></div></div>
-      ${EP._pick === i ? `<div class="kpick">${G.map((src, k) => `<img src="${src}" onclick="kImg(${i},${k})">`).join("")}<label>🖼️<input type="file" accept="image/*" class="hidden" onchange="kFile(${i},this)"></label><label>📸<input type="file" accept="image/*" capture="environment" class="hidden" onchange="kFile(${i},this)"></label>${r.img ? `<label onclick="kImg(${i},-1)">🚫</label>` : ""}</div>` : ""}
-    </div>`).join("");
-}
-function addKRow() { (EP.rows = EP.rows || []).push({name: "", img: "", bc: "", price: "", cost: ""}); EP._pick = EP.rows.length - 1; drawKRows(); const L = $$("#e_rows .krow"); const r = L[L.length - 1]; if (r) r.scrollIntoView({block: "center", behavior: "smooth"}); }
-function kDel(i) { const r = EP.rows[i]; if (r.sid) EP._unlink.push(r.sid); EP.rows.splice(i, 1); EP._pick = -1; drawKRows(); }
-function kImg(i, k) { EP.rows[i].img = k < 0 ? "" : EP.imgs[k]; EP._pick = -1; drawKRows(); }
-async function kFile(i, inp) {
-  const f = (inp.files || [])[0]; inp.value = ""; if (!f || !EP.rows[i]) return;
-  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
-  EP.rows[i].img = await shrinkImg(url, 640, 0.72); EP._pick = -1; drawKRows();
-}
-// قبل الحفظ: نفرّقو الأسطر ← ألوان (vrows) · مقاسات جداد (frows) · مقاسات موجودين (srows)
-function splitKRows() {
-  const R = (EP.rows || []).map(r => ({...r, name: (r.name || "").trim(), bc: (r.bc || "").trim(), price: String(r.price || "").trim(), cost: String(r.cost || "").trim()}));
-  EP.vrows = []; EP.frows = []; EP.srows = [];
-  R.forEach((r, i) => {
-    if (r.sid) return EP.srows.push(r);
-    if (r.price) return EP.frows.push({size: r.name, img: r.img, bc: r.bc, price: r.price, cost: r.cost, qty: ""});
-    if (r.name || r.bc) EP.vrows.push({vid: r.vid || "", name: r.name, hex: r.hex || (r.name ? VHEX[i % VHEX.length] : ""), bc: r.bc, img: r.img, isVar: !!r.name});
-  });
 }
 /* 📏 المقاسات: كل مقاس سلعة وحدها، مربوطين بـ fam (نفس الباقة) */
 const famSort = (a, b) => (parseFloat(a.famSize) || 0) - (parseFloat(b.famSize) || 0) || String(a.famSize || a.name).localeCompare(String(b.famSize || b.name), "ar");
@@ -1885,8 +1838,6 @@ async function saveProd(isEdit) {
   EP.unitName = EP.unit === "kg" ? "" : ($("#e_unit").value.trim() || "حبة"); EP.desc = $("#e_desc").value.trim();
   if (!EP.name) return $("#e_err").textContent = "اكتب اسم السلعة";
   if (!(EP.price > 0)) return $("#e_err").textContent = "اكتب سعر البيع";
-  splitKRows();
-  for (const r of EP.vrows) if (r.img && r.img.length > 30000) r.img = await shrinkImg(r.img, 220, 0.7);
   const bc = $("#e_bc").value.trim(), VB = collectVars();
   if (VB.bcs.some(b => b.bc === bc)) return $("#e_err").textContent = "الباركود الرئيسي مكتوب حتى في الألوان — نحّيه من وحدة";
   if (EP._bcOk !== "all") { const other = [bc, ...VB.bcs.map(b => b.bc)].filter(Boolean).map(c => bcHits(c).find(h => h.pid !== EP.id)).find(Boolean);
@@ -1900,23 +1851,16 @@ async function saveProd(isEdit) {
     if (r.bc && (r.bc === bc || VB.bcs.some(b => b.bc === r.bc) || FR.some(z => z !== r && z.bc === r.bc))) return $("#e_err").textContent = `📏 الباركود تاع «${r.size}» مكرّر هنا`;
     if (r.bc) { const h = bcHits(r.bc).find(x => x.pid !== EP.id); if (h) return $("#e_err").textContent = `📏 الباركود تاع «${r.size}» مسجّل حتى لـ «${prod(h.pid).name}»`; }
   }
-  const SR = EP.srows || [];
-  for (const r of SR) {
-    if (!r.name) return $("#e_err").textContent = "🎨 اكتب الاسم في كل سطر";
-    if (!(num(r.price) > 0)) return $("#e_err").textContent = `🎨 اكتب سعر البيع تاع «${r.name}»`;
-    if (r.bc && (r.bc === bc || VB.bcs.some(b => b.bc === r.bc) || FR.some(z => z.bc === r.bc) || SR.some(z => z !== r && z.bc === r.bc))) return $("#e_err").textContent = `🎨 الباركود تاع «${r.name}» مكرّر هنا`;
-    if (r.bc) { const h = bcHits(r.bc).find(x => x.pid !== EP.id && x.pid !== r.sid); if (h) return $("#e_err").textContent = `🎨 الباركود تاع «${r.name}» مسجّل حتى لـ «${prod(h.pid).name}»`; }
-  }
-  if ((FR.length || SR.length || famName || famSize) && (FR.length || SR.length || EP.fam || famName)) {
+  if ((FR.length || famName || famSize) && (FR.length || EP.fam || famName)) {
     EP.fam = EP.fam || EP.id; EP.famName = famName || EP.famName || EP.name.replace(/\s*[\d٠-٩]+([×x*][\d٠-٩]+)?\s*$/, "").trim() || EP.name; EP.famSize = famSize;
   }
   EP.variants = VB.variants;
   EP.ts = EP.ts || Date.now();
   EP.img = EP.imgs && EP.imgs[0] ? await shrinkImg(EP.imgs[0], 640, 0.72) : "";
   const extra = (EP.imgs || []).slice(1);
-  const {id, imgs: _i, _bcOk: _b, _extra0: _e, vrows: _v, frows: _f, rows: _r, srows: _s, _pick: _k, _unlink: _u, ...d} = EP, ops = [{t: "set", c: "products", id, d}];
+  const {id, imgs: _i, _bcOk: _b, _extra0: _e, vrows: _v, frows: _f, ...d} = EP, ops = [{t: "set", c: "products", id, d}];
   const minS = $("#e_min").value.trim(), invD = {barcode: bc, bcs: VB.bcs, min: minS === "" ? null : num(minS), updatedAt: Date.now()};
-  const costS = $("#e_cost").value.trim(); if (costS !== "") ops.push({t: "set", c: "costs", id, d: {cost: num(costS), ts: Date.now()}, merge: true});
+  const costS = isOwner() && $("#e_cost") ? $("#e_cost").value.trim() : ""; if (costS !== "") ops.push({t: "set", c: "costs", id, d: {cost: num(costS), ts: Date.now()}, merge: true});
   const qEl = $("#e_qty"), qS = qEl ? qEl.value.trim() : "";
   $("#e_save").disabled = true;
   // نحفظو السلعة قبل باش stockOps يلقاها
@@ -1929,16 +1873,6 @@ async function saveProd(isEdit) {
   } else ops.push({t: "set", c: "inv", id, d: S.inv[id] ? invD : invD.barcode || invD.min != null ? {...invD} : invD, merge: true});
   // إذا ما كتبش الكمية وما كانش متبعة: ما نديروش inv بكمية (يبقى «ما هيش متبعة»)
   if (qS === "" && !S.inv[id] && !invD.barcode && !VB.bcs.length && invD.min == null) ops.splice(ops.findIndex(o => o.c === "inv"), 1);
-  // الأنواع اللي كانو: نبدّلو الاسم، الصورة، السعر، الباركود
-  for (const r of SR) {
-    const o = prod(r.sid); if (!o) continue;
-    const d2 = {name: `${EP.famName} ${r.name}`.trim(), price: num(r.price), fam: EP.fam, famName: EP.famName, famSize: r.name, ts: Date.now()};
-    if (r.img !== r._img0) d2.img = r.img ? await shrinkImg(r.img, 640, 0.72) : "";
-    ops.push({t: "set", c: "products", id: r.sid, d: d2, merge: true});
-    if (r.cost !== "" && num(r.cost) !== costOf(r.sid)) ops.push({t: "set", c: "costs", id: r.sid, d: {cost: num(r.cost), ts: Date.now()}, merge: true});
-    if (r.bc !== ((S.inv[r.sid] || {}).barcode || "")) ops.push({t: "set", c: "inv", id: r.sid, d: {barcode: r.bc, updatedAt: Date.now()}, merge: true});
-  }
-  for (const u of EP._unlink || []) if (prod(u)) ops.push({t: "set", c: "products", id: u, d: {fam: "", famName: "", famSize: "", ts: Date.now()}, merge: true});
   // كل مقاس جديد: سلعة وحدها في نفس الباقة
   for (const r of FR) {
     const nid = uid(), nd = {name: `${EP.famName} ${r.size}`.trim(), cat: EP.cat, unit: EP.unit, unitName: EP.unitName, price: num(r.price), img: r.img ? await shrinkImg(r.img, 640, 0.72) : "",
@@ -3164,31 +3098,6 @@ function c128svg(t) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 10} 100" preserveAspectRatio="none" width="100%" height="100%" shape-rendering="crispEdges">${r}</svg>`;
 }
 // باركود داخلي للمحل (EAN-13 يبدا بـ 200)
-/* ✨ باركود جديد يشبه الباركودات اللي عندك (نفس الطول ونفس البداية، والرقم الموالي) · ما يتكررش */
-function gsCheck(b) { let s = 0; const n = b.length; for (let i = 0; i < n; i++) s += +b[n - 1 - i] * (i % 2 ? 1 : 3); return (10 - s % 10) % 10; }
-function likeBarcode(extra = []) {
-  const used = new Set(extra.filter(Boolean));
-  Object.values(S.inv || {}).forEach(v => { if (!v) return; if (v.barcode) used.add(String(v.barcode)); (v.bcs || []).forEach(b => b && b.bc && used.add(String(b.bc))); });
-  const all = [...used].filter(c => /^\d{6,14}$/.test(c));
-  if (all.length < 2) { let c; do c = newShopBarcode(); while (used.has(c)); return c; }
-  const lc = {}; all.forEach(c => lc[c.length] = (lc[c.length] || 0) + 1);
-  const L = +Object.keys(lc).sort((a, b) => lc[b] - lc[a])[0];
-  let G = all.filter(c => c.length === L), pre = "";
-  // البداية اللي تتكرر أكثر (نطوّلوها ما دام نص المجموعة على الأقل تبدا بيها)
-  while (pre.length < L - 3) {
-    const cnt = {}; G.forEach(c => { const k = c.slice(0, pre.length + 1); cnt[k] = (cnt[k] || 0) + 1; });
-    const [k, n] = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-    if (n < 2 || n < G.length * 0.5) break; pre = k; G = G.filter(c => c.startsWith(k));
-  }
-  const ck = [8, 12, 13, 14].includes(L) ? 1 : 0, body = L - ck - pre.length; let mx = 0n;
-  G.forEach(c => { const v = BigInt(c.slice(pre.length, L - ck) || "0"); if (v > mx) mx = v; });
-  for (let t = 1n; t < 5000n; t++) {
-    const mid = String((mx + t) % (10n ** BigInt(body))).padStart(body, "0"), b = pre + mid, c = ck ? b + gsCheck(b) : b;
-    if (!used.has(c)) return c;
-  }
-  let c; do c = newShopBarcode(); while (used.has(c)); return c;
-}
-function kBcs() { return [($("#e_bc") || {}).value, ...((EP && EP.rows) || []).map(r => r.bc)]; }
 function newShopBarcode() {
   let d = "200" + String(Date.now()).slice(-7) + String(Math.floor(Math.random() * 100)).padStart(2, "0");
   d = d.slice(0, 12); let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (i % 2 ? 3 : 1);
@@ -3246,7 +3155,7 @@ function openLabel(pid) {
 }
 function setLbl(o) { S.ui.lblN = num(($("#lb_n") || {}).value) || S.ui.lblN; ls("lp_lbl", Object.assign(lblCfg(), o)); openLabel(S.ui.lblPid); }
 async function genBarcode(pid) {
-  const bc = likeBarcode();
+  const bc = newShopBarcode();
   try { await commitFast([{t: "set", c: "inv", id: pid, d: {barcode: bc, updatedAt: Date.now()}, merge: true}], "barcode"); } catch (e) { return toast("❌ " + (e.code || e.message)); }
   S.inv[pid] = Object.assign(S.inv[pid] || {}, {barcode: bc}); toast("🔢 تزاد الباركود: " + bc); openLabel(pid);
 }
