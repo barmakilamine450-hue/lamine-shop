@@ -520,7 +520,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.5";
+const APP_VERSION = "1.9.7";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -2139,7 +2139,6 @@ async function saveDebtTx(cid, type) {
   const now = Date.now();
   await commitFast([{t: "set", c: "debtTx", id: uid(), d: {cid, ts: now, type, amount: a, note: $("#tx_n").value.trim(), by: S.me.name}},
     {t: "update", c: "customers", id: cid, d: {bal: DB.inc(type === "debt" ? a : -a), lastTs: now}}], "debtTx");
-  const c = S.customers.find(x => x.id === cid); if (c) c.bal = r2((c.bal || 0) + (type === "debt" ? a : -a));
   toast(type === "debt" ? "📒 تسجّل الدين" : "✅ تسجّل الخلاص"); openCustomer(cid);
 }
 
