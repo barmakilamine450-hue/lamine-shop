@@ -520,7 +520,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "611800505961",
   appId: "1:611800505961:web:ca31d6b0b41a4a6c8f4cf8"
 };
-const APP_VERSION = "1.9.7";
+const APP_VERSION = "1.9.8";
 try { const th = JSON.parse(localStorage.getItem("lp_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Lamine Emballage", tagline: "عالم متكامل لمواد الحلويات والتغليف", whatsapp: "0665813629",
@@ -1621,7 +1621,7 @@ function editProduct(id, preset={}) {
     <div class="row2"><div><label class="f" id="e_plab">سعر البيع (دج)</label><input class="in" id="e_price" inputmode="decimal" value="${esc(EP.price)}"></div>
       <div id="e_unitbox"><label class="f">الوحدة</label><input class="in" id="e_unit" value="${esc(EP.unitName || "حبة")}" placeholder="حبة، علبة، كيس..."></div></div>
     <div class="row2"><div><label class="f" id="e_clab">سعر الشراء (دج)</label><input class="in" id="e_cost" inputmode="decimal" value="${id ? costOf(id) || "" : ""}" placeholder="للربح"></div>
-      <div><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button></div></div></div>
+      <div><label class="f">🔢 الباركود</label><div style="display:flex;gap:6px"><input class="in" id="e_bc" dir="ltr" value="${esc(inv.barcode || preset.barcode || "")}"><button class="mini" onclick="scanBarcode(c=>$('#e_bc').value=c)">📷</button><button class="mini" onclick="$('#e_bc').value=newShopBarcode()">🔢 توليد</button></div></div></div>
     <div class="row2">${!id || inv.qty == null ? `<div><label class="f">الكمية اللي عندك دروك</label><input class="in" id="e_qty" inputmode="decimal" placeholder="اختياري"></div>` : `<div></div>`}
       <div><label class="f">⚠️ نعلمك كي تهبط لـ</label><input class="in" id="e_min" inputmode="decimal" value="${inv.min != null ? inv.min : ""}" placeholder="${+S.pro.defMin || 0}"></div></div>
     <label class="f">📅 ${id ? "زيد تاريخ انتهاء (سلعة جديدة وصلت)" : "تاريخ الانتهاء"} <small class="muted">(اختياري · يروح لـ ⏳ الصلاحية وصلاحيتي)</small></label>
