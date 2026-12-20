@@ -311,10 +311,10 @@ function renderGrid(){
   ch.innerHTML = cats().map(c=>`<button class="chip ${c===S.cat?"on":""}" onclick="S.cat=${esc(JSON.stringify(c))};renderGrid()">${esc(c)}</button>`).join("");
   const q=S.q.trim();
   const list=S.products.filter(p=>p.active!==false && (S.cat==="الكل"||p.cat===S.cat) && (!q||(p.name+" "+(p.cat||"")).includes(q)));
-  if(!S.products.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><b>🧁</b>السلع راهي في الطريق... عاود ارجع بعد شوية</div>`;return}
+  if(!S.products.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><b>💄</b>السلع راهي في الطريق... عاود ارجع بعد شوية</div>`;return}
   if(!list.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><b>🔍</b>ما لقينا حتى سلعة</div>`;return}
   g.innerHTML = list.map(p=>`<div class="p ${p.stock===false?"out":""}">
-    <div class="ph">${p.img?`<img loading="lazy" src="${p.img}" alt="">`:`<div class="noimg">🧁</div>`}</div>
+    <div class="ph">${p.img?`<img loading="lazy" src="${p.img}" alt="">`:`<div class="noimg">💄</div>`}</div>
     <div class="b">
       ${p.unit==="kg"?`<span class="tag">⚖️ بالميزان</span>`:""}
       <div class="nm">${esc(p.name)}</div>
@@ -401,7 +401,7 @@ function cartTotal(){return S.cart.reduce((s,i)=>s+cartLineTotal(i),0)}
 function openCart(){
   if(!S.cart.length){modal(`<h2>السلة<button class="x" onclick="closeModal()">×</button></h2><div class="empty"><b>🛒</b>السلة فارغة</div><button class="btn ghost" onclick="closeModal()">رجوع للتسوق</button>`);return}
   modal(`<h2>السلة<button class="x" onclick="closeModal()">×</button></h2>
-    ${S.cart.map((it,i)=>`<div class="ci">${it.img?`<img src="${it.img}">`:`<div class="ni">🧁</div>`}<div class="t"><b>${esc(it.name)}</b><small>${esc(cartQtyLabel(it))}</small></div><div><b>${fmt(cartLineTotal(it))}</b><br><button class="rm" onclick="S.cart.splice(${i},1);saveCart();renderShop();openCart()">حذف</button></div></div>`).join("")}
+    ${S.cart.map((it,i)=>`<div class="ci">${it.img?`<img src="${it.img}">`:`<div class="ni">💄</div>`}<div class="t"><b>${esc(it.name)}</b><small>${esc(cartQtyLabel(it))}</small></div><div><b>${fmt(cartLineTotal(it))}</b><br><button class="rm" onclick="S.cart.splice(${i},1);saveCart();renderShop();openCart()">حذف</button></div></div>`).join("")}
     <div class="total"><span>المجموع</span><span>${fmt(cartTotal())}</span></div>
     <div class="note">ثمن التوصيل يتحسب على حساب الولاية، ونأكدوه معاك في الهاتف.</div>
     <button class="btn" onclick="openCheckout()">كمّل الطلب ←</button>
@@ -539,7 +539,7 @@ function renderAdmin(){
   }
   if(!S.unsubOrders) S.unsubOrders=DB.watchOrders(o=>{S.orders=o;if(location.hash==="#admin")renderAdminBody()});
   $("#app").innerHTML=header(true)+`<main>
-    <div class="tabs"><button class="tab ${S.aTab==="orders"?"on":""}" onclick="S.aTab='orders';renderAdmin()">📦 الطلبيات</button><button class="tab ${S.aTab==="products"?"on":""}" onclick="S.aTab='products';renderAdmin()">🧁 السلع</button><button class="tab ${S.aTab==="settings"?"on":""}" onclick="S.aTab='settings';renderAdmin()">⚙️ المحل</button></div>
+    <div class="tabs"><button class="tab ${S.aTab==="orders"?"on":""}" onclick="S.aTab='orders';renderAdmin()">📦 الطلبيات</button><button class="tab ${S.aTab==="products"?"on":""}" onclick="S.aTab='products';renderAdmin()">💄 السلع</button><button class="tab ${S.aTab==="settings"?"on":""}" onclick="S.aTab='settings';renderAdmin()">⚙️ المحل</button></div>
     <div id="abody"></div>
     <p style="text-align:center"><button class="mini" onclick="DB.signOut()">خروج</button></p></main>`;
   renderAdminBody();
@@ -549,9 +549,9 @@ function renderAdminBody(){
   if(S.aTab==="settings"){ renderSettings(b); return; }
   if(S.aTab==="products"){
     b.innerHTML=`<button class="btn" onclick="editProduct()">+ زيد سلعة جديدة</button><div style="height:12px"></div>
-    ${S.products.length?S.products.map(p=>`<div class="card arow">${p.img?`<img src="${p.img}">`:`<div class="ni">🧁</div>`}
+    ${S.products.length?S.products.map(p=>`<div class="card arow">${p.img?`<img src="${p.img}">`:`<div class="ni">💄</div>`}
       <div class="t"><b>${esc(p.name)}</b><small>${p.unit==="kg"?"⚖️ "+fmt(p.price)+" / كغ":fmt(p.price)+" / "+esc(p.unitName||"حبة")} · ${esc(p.cat||"بلا صنف")}${p.active===false?" · مخفية":""}${p.stock===false?" · نفدت":""}</small></div>
-      <button class="mini" onclick="editProduct('${p.id}')">تعديل</button></div>`).join(""):`<div class="empty"><b>🧁</b>ما زال ما زدت حتى سلعة</div>`}`;
+      <button class="mini" onclick="editProduct('${p.id}')">تعديل</button></div>`).join(""):`<div class="empty"><b>💄</b>ما زال ما زدت حتى سلعة</div>`}`;
     return;
   }
   const o=S.orders, cnt=k=>o.filter(x=>x.status===k).length;
