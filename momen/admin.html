@@ -508,13 +508,13 @@ html[data-theme="dark"] .rvbar{background:#3A1730;color:#F2E8DF}
 <body>
 <div id="app"></div>
 <div id="toast" class="toast hidden"></div>
-<script src="fb-config.js"></script>
+<script src="fb-config.js?v=1.9.9"></script>
 <script>
 /* ============================================================
    Momen Pro — برنامج تسيير المحل (لوحة المدير)
    ============================================================ */
 const FIREBASE_CONFIG = window.MC_FIREBASE || null; // يتعبّى من fb-config.js
-const APP_VERSION = "1.9.8";
+const APP_VERSION = "1.9.9";
 try { const th = JSON.parse(localStorage.getItem("mc_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Momen Cosmetic", tagline: "مواد التجميل والعناية", whatsapp: "",
