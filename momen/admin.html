@@ -508,13 +508,13 @@ html[data-theme="dark"] .rvbar{background:#B8285F;color:#FBE9F0}
 <body>
 <div id="app"></div>
 <div id="toast" class="toast hidden"></div>
-<script src="fb-config.js?v=2.0.1"></script>
+<script src="fb-config.js?v=2.0.2"></script>
 <script>
 /* ============================================================
    Momen Pro — برنامج تسيير المحل (لوحة المدير)
    ============================================================ */
 const FIREBASE_CONFIG = window.MC_FIREBASE || null; // يتعبّى من fb-config.js
-const APP_VERSION = "2.0.1";
+const APP_VERSION = "2.0.2";
 try { const th = JSON.parse(localStorage.getItem("mc_theme") || "null"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 const DEF_SHOP = {
   name: "Momen Kosmetik", tagline: "تجميل · عناية · لانجري", whatsapp: "",
@@ -1091,7 +1091,49 @@ async function seedDemo() {
    التشغيل
    ============================================================ */
 window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (k && k !== S.tab && TABS.some(t => t.k === k)) { S.tab = k; layout(); } });
+/* ====== فحص ذاكرة المتصفح: Google ما يخدمش إذا الذاكرة عامرة ولا مسدودة ====== */
+function storageProblem() {
+  try { const k = "__st" + Date.now(); localStorage.setItem(k, "1"); localStorage.removeItem(k); return null; }
+  catch (e) { return (e && (e.name === "QuotaExceededError" || e.code === 22 || /quota/i.test(e.message || ""))) ? "full" : "blocked"; }
+}
+const ST_GROUPS = [["mcd_", "تجربة Momen القديمة"], ["ndd_", "تجربة Nadir"], ["lpd_", "تجربة Lamine Pro"], ["mc_", "Momen Pro"], ["lp_", "Lamine Pro"], ["mce_", "متجر Momen"], ["nd_", "Nadir Pro"]];
+const DEMO_PFX = ["mcd_", "ndd_", "lpd_"];
+function storageUsage() {
+  const g = {}; let tot = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), v = localStorage.getItem(k) || "", b = (k.length + v.length) * 2; tot += b; const gr = (ST_GROUPS.find(x => k.startsWith(x[0])) || ["", "أخرى"])[1]; g[gr] = (g[gr] || 0) + b; } } catch (e) {}
+  return {tot, g};
+}
+const kb = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+function storageClean(all) {
+  try {
+    if (all) { if (!confirm("نمسحو كل الذاكرة تاع هاد الموقع في هاد الهاتف؟\nالسلع والبيعات اللي في الأنترنت ما تتمسحش.")) return; localStorage.clear(); }
+    else { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (DEMO_PFX.some(p => k.startsWith(p))) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); }
+  } catch (e) {}
+  location.reload();
+}
+function storageScreen(kind) {
+  const app = document.getElementById("app");
+  if (kind === "full") {
+    const u = storageUsage();
+    const rows = Object.entries(u.g).sort((a, b) => b[1] - a[1]).map(([n, b]) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${n}</span><b dir="ltr">${kb(b)}</b></div>`).join("");
+    app.innerHTML = `<div class="login"><img src="${LOGO}" alt=""><h1>📦 ذاكرة المتصفح عامرة</h1>
+      <p class="muted">المتصفح في هاد الهاتف ما بقاش يقدر يحفظ، لهذا الدخول بـ Google ما يخدمش. بيانات التجربة القديمة هي اللي عمّرتها، وما بقاش يستعملها البرنامج.</p>
+      <div style="text-align:start;background:var(--card);border-radius:14px;padding:8px 14px;margin:12px 0;font-size:14px">${rows || ""}<div style="display:flex;justify-content:space-between;padding-top:8px"><b>المجموع</b><b dir="ltr">${kb(u.tot)}</b></div></div>
+      <button class="btn" onclick="storageClean(false)">🧹 امسح بيانات التجربة القديمة</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="storageClean(true)">🧹 امسح كل الذاكرة تاع الموقع</button>
+      <p class="muted" style="font-size:13px;margin-top:10px">السلع والبيعات والديون الحقيقية راهي في الأنترنت (Firebase)، ما تتمسحش.</p></div>`;
+  } else {
+    app.innerHTML = `<div class="login"><img src="${LOGO}" alt=""><h1>🔒 المتصفح مسدود</h1>
+      <p class="muted">المتصفح في هاد الهاتف مانع المواقع تحفظ البيانات، لهذا الدخول بـ Google ما يخدمش. فتّحو هكا:</p>
+      <div style="text-align:start;background:var(--card);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:14.5px;line-height:1.9">
+      <b>🤖 أندرويد (Chrome):</b> ⋮ ← الإعدادات ← إعدادات المواقع ← <b>البيانات على الجهاز</b> (ولا «ملفات تعريف الارتباط») ← <b>السماح</b>.<br>
+      <b>📱 آيفون:</b> Réglages ← Safari ← طفّي <b>Bloquer tous les cookies</b>.<br>
+      وما تحلّوش في «التصفح المتخفي».</div>
+      <button class="btn" onclick="location.reload()">🔄 عاود جرّب</button></div>`;
+  }
+}
 (async function start() {
+  { const sp = storageProblem(); if (sp) { storageScreen(sp); return; } }
   const forceDemo = !FIREBASE_CONFIG || /[?&]demo=1/.test(location.search) || typeof DEMO_BUILD !== "undefined";
   if ((typeof DEMO_BUILD !== "undefined" || !FIREBASE_CONFIG) && !ls("mcd_user")) { ls("mcd_user", {uid: "demo-owner", email: "momen@demo", displayName: "مومن"}); ls("mcd_config", {owner: {uid: "demo-owner", email: "momen@demo", name: "مومن", ts: Date.now()}}); await seedDemo(); }
   if (!forceDemo) { try { await Fire.init(); DB = Fire; } catch (e) { console.error(e); DB = Demo; } }
