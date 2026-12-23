@@ -1,6 +1,6 @@
 {
-  "name": "Momen Pro — تسيير المحل",
-  "short_name": "Momen Pro",
+  "name": "Moumen Pro — تسيير المحل",
+  "short_name": "Moumen Pro",
   "start_url": "admin.html",
   "scope": "./",
   "display": "standalone",
